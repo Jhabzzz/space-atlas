@@ -1,6 +1,6 @@
 // ================= BOOT =================
 function renderIntroStatus(){ const st=$('introStatus'); if(!st) return; const live=!!LIVE.launches; st.className='lamp '+(live?'go':'amber');
-  if(live){ st.textContent='Live data loaded'; return; }
+  if(live){ st.textContent='Live orbital data'; return; }
   if(location.origin!==LIVE_SITE){ st.innerHTML=`This preview can’t reach live data. <a href="${LIVE_SITE}" target="_blank" rel="noopener">Open the live site</a>`; return; }
   st.textContent='Connecting to live data…'; }
 // Retry quickly until live data arrives, then refresh every 10 minutes.

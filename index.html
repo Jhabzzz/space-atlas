@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbitals — Beyond Earth. Within reach.</title>
-<meta name="description" content="Orbitals — Beyond Earth. Within reach. Every rocket launch on a live 3D globe, the ISS in real time, satellites and the solar system.">
+<meta name="description" content="Explore space through Orbitals, an interactive platform featuring satellite tracking, rocket launches, spaceflight simulations, and immersive 3D solar system exploration.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=B612:ital,wght@0,400;0,700;1,400&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=B612:ital,wght@0,400;0,700;1,400&family=B612+Mono:wght@400;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Mission-console look: grey-green panel paint, ink text, indicator lamps.
    Scene backgrounds are chart navy, not black. One display family (B612, Airbus cockpit face);
@@ -223,20 +223,38 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
 #learn .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin-top:16px}
 #learn dt{font-weight:700;font-size:13px;margin-top:8px}#learn dd{font-size:12.5px;color:var(--ink-2)}
 /* ---------- intro: black hole hero ---------- */
-#intro{position:fixed;inset:0;z-index:60;background:#000;color:#f1eee8;opacity:0;transition:opacity .5s}
+#intro{position:fixed;inset:0;z-index:60;background:#050505;color:#f5f3ee;opacity:0;transition:opacity .5s;font-family:Inter,system-ui,sans-serif;
+  --i-ink:#f5f3ee;--i-amber:#ffb454;--i-live:#3ddc84}
 #bhHost{position:absolute;inset:0}
 #intro .relative{position:relative}#intro .absolute{position:absolute}#intro .inset-0{inset:0}#intro .isolate{isolation:isolate}
-#intro .h-full{height:100%}#intro .w-full{width:100%}#intro .overflow-hidden{overflow:hidden}#intro .bg-black{background:#000}
+#intro .h-full{height:100%}#intro .w-full{width:100%}#intro .overflow-hidden{overflow:hidden}#intro .bg-black{background:#050505}
 #intro .copy{position:absolute;z-index:2;left:clamp(24px,7vw,112px);top:50%;transform:translateY(-50%);max-width:34rem}
-#intro h1{font-size:clamp(44px,6.4vw,84px);font-weight:700;line-height:.98;letter-spacing:-.025em}
-#intro .copy p.tagline{margin-top:14px;font-size:clamp(12px,1.15vw,14px);font-weight:400;letter-spacing:.32em;text-transform:uppercase;color:rgba(241,238,232,.9);max-width:none}
-#intro .copy p{margin-top:18px;font-size:15.5px;line-height:1.55;color:rgba(241,238,232,.72);max-width:40ch}
-#intro .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
-#intro .acts button{font-size:13.5px;padding:10px 16px}
-#intro .acts button.go{background:#f1eee8;color:#111;border-color:#f1eee8}
+#intro h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(48px,7vw,92px);font-weight:600;line-height:.95;letter-spacing:-.035em;color:var(--i-ink)}
+#intro .copy p.tagline{margin-top:16px;font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(12px,1.15vw,14px);font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--i-amber);max-width:none}
+#intro .copy p{margin-top:20px;font-size:16px;line-height:1.6;color:rgba(245,243,238,.7);max-width:42ch}
+#intro .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+#intro .acts button{font-family:Inter,sans-serif;font-size:14px;font-weight:500;letter-spacing:.01em;padding:12px 22px;border-radius:999px;background:transparent;color:var(--i-ink);border:1px solid rgba(245,243,238,.35);transition:background .2s,border-color .2s,color .2s}
+#intro .acts button:hover:not(:disabled){border-color:var(--i-ink);background:rgba(245,243,238,.08)}
+#intro .acts button.go{background:var(--i-ink);color:#050505;border-color:var(--i-ink)}
+#intro .acts button.go:hover:not(:disabled){background:#fff;border-color:#fff}
+#intro .acts button:focus-visible{outline:2px solid var(--i-amber);outline-offset:3px}
 #intro .acts button:disabled{opacity:.45;cursor:wait}
-#intro .lamp{margin-top:18px;color:rgba(241,238,232,.6)}
-#intro .cap{position:absolute;z-index:2;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,32px);max-width:38ch;font-size:11.5px;line-height:1.5;color:rgba(241,238,232,.5)}
+#intro .lamp{margin-top:22px;font-size:12px;letter-spacing:.02em;color:rgba(245,243,238,.6)}
+#intro .lamp::before{width:7px;height:7px;border:none;border-radius:50%;box-shadow:none}
+#intro .lamp.amber::before{background:var(--i-amber)}
+#intro .lamp.go::before{background:var(--i-live);animation:livePulse 2s ease-out infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+#intro .lamp a{color:var(--i-amber)}
+#introTheme{position:absolute;z-index:3;top:clamp(14px,2.4vw,28px);right:clamp(14px,2.4vw,28px);width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:rgba(245,243,238,.7);border:1px solid rgba(245,243,238,.22)}
+#introTheme:hover{color:var(--i-ink);border-color:rgba(245,243,238,.5)}
+#introTheme svg{margin:0!important;vertical-align:0}
+#intro .cap{position:absolute;z-index:2;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,32px);max-width:36ch;font-size:12px;line-height:1.55;color:rgba(245,243,238,.55)}
+#intro .cap b{display:block;margin-bottom:6px;font-family:'Space Grotesk',Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:var(--i-amber)}
+#intro .cap em{display:block;margin-top:6px;font-style:normal;color:rgba(245,243,238,.8)}
+#intro .fade{opacity:0;transform:translateY(8px);animation:heroIn .9s cubic-bezier(.2,.7,.2,1) forwards}
+#intro .fade:nth-child(2){animation-delay:.12s}#intro .fade:nth-child(3){animation-delay:.24s}#intro .fade:nth-child(4){animation-delay:.36s}#intro .fade:nth-child(5){animation-delay:.48s}#intro .cap.fade{animation-delay:.7s}
+@keyframes heroIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#intro .fade{animation:none;opacity:1;transform:none}#intro .lamp.go::before{animation:none}}
 #learnBg{position:absolute;inset:0;opacity:.45;pointer-events:none}#learnBg>div{height:100%!important}
 @media (max-width:767px){#intro .copy{top:12svh;transform:none;right:24px}#intro .cap{left:16px}}
 
@@ -255,15 +273,15 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
 <div id="labels"></div>
 <div id="intro" role="dialog" aria-label="Welcome to Orbitals">
   <div id="bhHost"></div>
+  <button id="introTheme"></button>
   <div class="copy">
-    <h1>Orbitals</h1>
-    <p class="tagline">Beyond Earth. Within reach.</p>
-    <p>Rocket launches from every pad on Earth, the satellites they leave behind, and where everything else we’ve sent is right now.</p>
-    <div class="acts"><button class="go" id="enterGlobe" disabled>Open the launch globe</button><button id="enterIss" disabled>Track the ISS live</button></div>
-    <span id="introStatus" class="lamp amber">Loading launch data</span>
-    <div><button id="introTheme" style="margin-top:16px;background:transparent;color:rgba(241,238,232,.75);border-color:rgba(241,238,232,.3)"></button></div>
+    <h1 class="fade">Orbitals</h1>
+    <p class="tagline fade">Beyond Earth. Within reach.</p>
+    <p class="fade">Track satellites in orbit, discover rocket launches, simulate spaceflight, and explore our solar system through interactive 3D experiences.</p>
+    <div class="acts fade"><button class="go" id="enterGlobe" disabled>Start Exploring</button><button id="enterIss" disabled>Track the ISS</button></div>
+    <span id="introStatus" class="lamp amber fade">Loading orbital data</span>
   </div>
-  <p class="cap">This black hole is ray-traced as you watch. Each pixel follows its light back through curved spacetime, so the arc above the shadow is the far side of the glowing disc, bent over the top by gravity.</p>
+  <p class="cap fade"><b>BEHIND THE EVENT HORIZON</b>Rendered in real time using gravitational ray tracing, simulating how light bends through curved spacetime around a black hole.<em>Not a video. Not a photograph. A simulation.</em></p>
 </div>
 
 <header id="top">
@@ -3034,7 +3052,7 @@ let THEME='light';
 function setTheme(t,save){ THEME=t; document.documentElement.dataset.theme=t;
   ['earth','sats','hangar','moon','solar'].forEach(k=>{ const s=VIEWS[k]&&VIEWS[k].scene; if(s&&s.background) s.background.setHex(THEME_SKY[t]); });
   const dark=t==='dark', label=dark? ICON_SUN+'Light theme' : ICON_MOON+'Dark theme';
-  [$('themeBtn'),$('introTheme')].forEach(b=>{ b.innerHTML=label; b.setAttribute('aria-pressed',String(dark)); b.title=dark?'Switch to the light theme':'Switch to the dark theme'; });
+  [$('themeBtn'),$('introTheme')].forEach(b=>{ b.innerHTML=b.id==='introTheme'?(dark?ICON_SUN:ICON_MOON):label; b.setAttribute('aria-pressed',String(dark)); b.title=dark?'Switch to the light theme':'Switch to the dark theme'; b.setAttribute('aria-label',b.title); });
   if(save){ try{ localStorage.setItem('atlas-theme',t); }catch(e){} } }
 (()=>{ let t=null; try{ t=localStorage.getItem('atlas-theme'); }catch(e){}
   if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -3060,7 +3078,7 @@ openIntro();
 
 // ================= BOOT =================
 function renderIntroStatus(){ const st=$('introStatus'); if(!st) return; const live=!!LIVE.launches; st.className='lamp '+(live?'go':'amber');
-  if(live){ st.textContent='Live data loaded'; return; }
+  if(live){ st.textContent='Live orbital data'; return; }
   if(location.origin!==LIVE_SITE){ st.innerHTML=`This preview can’t reach live data. <a href="${LIVE_SITE}" target="_blank" rel="noopener">Open the live site</a>`; return; }
   st.textContent='Connecting to live data…'; }
 // Retry quickly until live data arrives, then refresh every 10 minutes.
