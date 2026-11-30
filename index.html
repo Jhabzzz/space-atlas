@@ -2944,7 +2944,7 @@ VIEWS.sats = (()=>{
       ${role?`<span>${esc(role)}</span>`:''}
       <span>${esc(p.agencyName||p.agency.replace(/, commander$/i,''))}</span>
       ${p.nationality?`<span>${esc(p.nationality)}</span>`:''}
-      ${p.photo? `<small>Photo: ${esc(p.photo.credit||'Launch Library 2')}${p.photo.license?' · '+(p.photo.licenseUrl?`<a href="${esc(p.photo.licenseUrl)}" target="_blank" rel="noopener">${esc(p.photo.license)}</a>`:esc(p.photo.license)):''}</small>` : `<small>${p.saved?'No photo in the saved list.':'No photo published for this astronaut.'}</small>`}</div>`;
+      ${p.photo? `<small>${p.photo.credit?'Photo: '+esc(p.photo.credit):'Photo via Launch Library 2'}${p.photo.license&&!/^unknown$/i.test(p.photo.license)?' · '+(p.photo.licenseUrl?`<a href="${esc(p.photo.licenseUrl)}" target="_blank" rel="noopener">${esc(p.photo.license)}</a>`:esc(p.photo.license)):''}</small>` : `<small>${p.saved?'No photo in the saved list.':'No photo published for this astronaut.'}</small>`}</div>`;
     const r=row.getBoundingClientRect(); crewCardEl.style.display='block';
     const h=crewCardEl.offsetHeight, w=crewCardEl.offsetWidth; let x=r.right+10, y=r.top+r.height/2-h/2;
     if(x+w>innerWidth-8) x=Math.max(8,r.left); if(x===r.left) y=r.bottom+8;
