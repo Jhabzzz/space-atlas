@@ -1,8 +1,14 @@
 // ================= BOOT =================
-function renderIntroStatus(){ const st=$('introStatus'); if(!st) return; const live=!!LIVE.launches; st.className='lamp '+(live?'go':'amber');
-  if(live){ st.textContent='Live data loaded'; return; }
-  if(location.origin!==LIVE_SITE){ st.innerHTML=`This preview can’t reach live data. <a href="${LIVE_SITE}" target="_blank" rel="noopener">Open the live site</a>`; return; }
-  st.textContent='Connecting to live data…'; }
+function renderIntroStatus(){ const st=$('introStatus'); if(!st) return; const t=st.querySelector('.t');
+  // "Live" only when the launch data really is fresh; otherwise say how old it is.
+  if(LIVE.launches){ const age=(Date.now()-Date.parse(LIVE.launches))/6e4;
+    if(age<=60){ st.className='istatus live'; t.textContent='Live orbital data · updated '+ago(LIVE.launches); }
+    else { st.className='istatus stale'; t.textContent='Orbital data from '+ago(LIVE.launches)+' · refreshing'; }
+    return; }
+  st.className='istatus stale';
+  if(location.origin!==LIVE_SITE){ t.innerHTML=`Saved data in this preview. <a href="${LIVE_SITE}" target="_blank" rel="noopener">Open the live site</a>`; return; }
+  t.textContent='Showing saved data · connecting to live data'; }
+setInterval(renderIntroStatus,60*1000);
 // Retry quickly until live data arrives, then refresh every 10 minutes.
 let retryMs=15000;
 async function refreshAll(){ const had=!!LIVE.launches; await loadData(); if(LIVE.launches!==null) VIEWS.earth.reload&&VIEWS.earth.reload();

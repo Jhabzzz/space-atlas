@@ -13,7 +13,7 @@ function trim(r){ const p=r.pad||{}, loc=p.location||{}; const parts=(r.name||''
     orbit:r.mission?.orbit?.abbrev||'', desc:(r.mission?.description||'').slice(0,400), webcast:!!r.webcast_live }; }
 async function get(base, path){
   const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),9000);
-  try{ const r=await fetch(`${base}/${path}`,{headers:{'User-Agent':'space-atlas (vercel)'},signal:ctl.signal});
+  try{ const r=await fetch(`${base}/${path}`,{headers:{'User-Agent':'orbitals (vercel)'},signal:ctl.signal});
     if(!r.ok) throw new Error(`${r.status}`); const j=await r.json();
     return (j.results||[]).map(trim).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)); }
   finally{ clearTimeout(tm); } }

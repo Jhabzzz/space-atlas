@@ -1,23 +1,104 @@
-# Space Atlas
+# Orbitals
 
-An interactive 3D atlas of spaceflight: every upcoming and recent orbital launch on a globe, a launch simulator with a working cockpit, a hangar of 16 rockets with an X-ray view, live ISS tracking, the big satellite constellations and how their signals travel, Moon landing sites, and the solar system with active spacecraft.
+**Beyond Earth. Within reach.**
 
-Built with three.js, plain HTML/JS and three small Vercel serverless functions.
+Orbitals is an interactive 3D view of humanity's presence in space, running entirely in the browser: every upcoming and recent orbital launch on a globe, the International Space Station tracked in real time, the big satellite constellations, a launch simulator with a working cockpit, a hangar of rockets with an X-ray view, the Moon's landing sites and the solar system with active spacecraft.
 
-## Live data
-| Feed | Source | Refresh |
+**Live:** https://space-atlas-blond.vercel.app
+
+![Orbitals homepage: a ray-traced black hole beside the Orbitals wordmark](docs/screenshots/home-desktop.jpg)
+
+| Launches | Satellites and the ISS |
+|---|---|
+| ![Launch globe with country names and a coordinate readout](docs/screenshots/launches-dark.jpg) | ![ISS tracker with constellation shells](docs/screenshots/satellites.jpg) |
+
+## What's in it
+
+| View | What it shows | Real or simulated |
 |---|---|---|
-| `/api/launches` | [Launch Library 2](https://thespacedevs.com/llapi) (upcoming + previous launches) | cached 15 min at the edge |
-| `/api/iss` | ISS orbital elements from [CelesTrak](https://celestrak.org) (NORAD 25544), crew from Launch Library 2 | cached 1 h |
-| `/api/sats` | Constellation counts from CelesTrak GP groups | cached 6 h |
+| Homepage | A black hole ray-traced live on the GPU | Light paths: real general relativity (Schwarzschild). Gas disc texture and colours: artistic model |
+| Launches | Upcoming, recent and historic launches on a globe, countdowns, country and ocean names, coordinates | Launch data: live from Launch Library 2. Country borders: Natural Earth |
+| Satellites | ISS position, ground track, visibility circle and crew; constellation counts; how signals travel | ISS position: real, propagated with SGP4 from live orbital elements. Counts: live from CelesTrak. Individual dots: real altitudes and inclinations, illustrative spacing |
+| Launch view | A rocket's ascent from the cockpit, with telemetry and engine sound | Simulated profile, labelled as such |
+| Rockets | 3D models of real launch vehicles with an X-ray of tanks and engines | Dimensions from published specs; geometry simplified |
+| Moon / Solar system | Landing sites, planets and active spacecraft | Planet positions approximate (circular orbits from mean orbital elements); spacecraft positions approximate, labelled as such |
 
-The ISS position is propagated in the browser with SGP4 ([satellite.js](https://github.com/shashwatak/satellite-js)).
-If a live feed can't be reached, the page falls back to a saved snapshot and says so on screen.
+## How it works
 
-Simulated parts are labelled as such in the UI: the launch ascent profile, constellation dot positions (real altitudes and inclinations, illustrative phasing), and approximate spacecraft positions on the solar-system map.
+```
+Browser (one HTML file, plain JS + three.js r128)
+ ├─ WebGL views: globe, satellites, launch sim, hangar, Moon, solar system
+ ├─ Black hole: a full-screen fragment shader that ray-marches light through curved space
+ ├─ satellite.js: SGP4 propagation of the ISS from its two-line element set
+ └─ fetches /api/*  ──►  Vercel serverless functions (Node)
+                          ├─ /api/launches → Launch Library 2 (mirror as fallback)
+                          ├─ /api/iss      → CelesTrak TLE + Launch Library 2 crew
+                          └─ /api/sats     → CelesTrak constellation groups
+```
+
+### The black hole
+
+Each pixel fires one ray from the camera and steps it backwards through the space around a non-rotating black hole, integrating the photon orbit equation `u″ + u = 3Mu²` in Cartesian form until the ray falls through the horizon, escapes to the stars, or crosses the gas disc, often several times. The halo above the shadow and the thin ring around it are the same disc seen again through bent light; nothing is drawn as a separate ring. Doppler beaming and gravitational redshift dim and tint the receding side.
+
+Limits, stated plainly: the black hole does not spin (no Kerr frame dragging); the disc's turbulence, colour and brightness are an artistic model; the step integrator trades accuracy near the photon sphere for frame rate.
+
+### Data integrity
+
+- The status lamp says "Live" only when the launch data is under an hour old; otherwise it shows the data's real age.
+- Every feed falls back gracefully: the main source, then a mirror, then the last good copy cached at the edge (up to a day), then a snapshot built into the page, which is labelled with the time it was saved.
+- Launches that have already flown are moved out of "upcoming" even when the source hasn't updated yet.
+- Failures are never cached, so one bad response can't overwrite good data.
+
+### Engineering notes
+
+- **Single-file build.** `build.py` concatenates `src/` into `index.html`. No bundler, no framework: the whole app is about 167 KB gzipped plus three.js from a CDN.
+- **Country lookup.** Natural Earth 1:50m borders, simplified and stored as per-ring coordinate deltas (47 KB gzipped instead of 107 KB as base64). A point-in-polygon test with bounding-box rejection names the place under the cursor, with a 30 km coastline tolerance so coastal launch pads aren't reported as ocean.
+- **Caching.** API responses are cached at Vercel's CDN with `stale-while-revalidate`, which keeps the free Launch Library 2 tier (15 requests/hour) well within limits however many people visit.
+- **Fonts.** Self-hosted WOFF2 (no third-party font requests). B612, designed for Airbus cockpit displays, for the interface and data; Instrument Serif for display type.
+- **Resilience.** No-WebGL and no-JavaScript visitors get an explanation instead of a blank page. The black hole pauses in background tabs, recovers from GPU context loss, and renders a still frame when reduced motion is requested.
+
+## Design system
+
+| Token | Dark | Light |
+|---|---|---|
+| Background | `#050505` / `#101012` | `#edeae3` |
+| Text | `#f5f3ee` | `#1b1a18` |
+| Secondary text | `#a1a1aa` | `#57534e` |
+| Muted text | `#8b8b94` | `#655f59` |
+| Accent (accretion amber) | `#ffb454` | `#e89b1c` (text: `#9a4a06`) |
+
+All text pairings pass WCAG AA (4.5:1). Motion uses 150 / 250 / 400 ms tokens. The logo is the black hole seen edge-on: the photon ring forms the O and the disc crosses in front. Sources and exports are in `brand/`; regenerate with `python3 brand/make_brand.py`.
+
+![Logo concepts](docs/screenshots/logo-concepts.jpg)
 
 ## Develop
+
+```bash
+python3 build.py      # rebuild index.html from src/
+vercel dev            # serve the page and /api locally
 ```
-python3 build.py     # rebuilds index.html from src/
-vercel dev           # serves the page and /api locally
+
+### Tests
+
+```bash
+pip install playwright && playwright install chromium
+python3 -m http.server 8765 &          # or vercel dev
+python3 tests/smoke.py http://127.0.0.1:8765/ --shots /tmp/shots
 ```
+
+The smoke suite checks the homepage at eight widths (1920 to 360 px) for overflow, touch-target size and script errors; keyboard entry; both homepage buttons; every view; theme switching; failed data feeds (the status must not claim "live"); reduced motion; and a browser without WebGL.
+
+## Data sources and credits
+
+- Launches and ISS crew: [The Space Devs, Launch Library 2](https://thespacedevs.com/llapi)
+- Orbital elements and constellation counts: [CelesTrak](https://celestrak.org)
+- Country borders: [Natural Earth](https://www.naturalearthdata.com) via [world-atlas](https://github.com/topojson/world-atlas)
+- SGP4: [satellite.js](https://github.com/shashwatak/satellite-js) · 3D: [three.js](https://threejs.org)
+- Fonts: [B612](https://github.com/polarsys/b612) (OFL) and [Instrument Serif](https://github.com/Instrument/instrument-serif) (OFL)
+
+## Roadmap
+
+- Pick any satellite by name and see its orbit (CelesTrak element sets are already fetched server-side)
+- "Is the ISS over me tonight?" pass predictions from the visitor's location
+- Live webcast embed during launches
+- Error monitoring with Sentry (minimal, no session replay)

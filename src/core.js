@@ -1,6 +1,11 @@
 // ================= CORE =================
 const $ = id => document.getElementById(id);
 const canvas = $('gl');
+// Without WebGL nothing here can draw, so say so plainly instead of showing a blank page.
+(()=>{ let ok=false; try{ const c=document.createElement('canvas'); ok=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'))); }catch(e){}
+  if(ok) return;
+  document.body.insertAdjacentHTML('beforeend','<div id="nogl" role="alert"><h1>Orbitals</h1><p>Orbitals draws everything in 3D with WebGL, and this browser has it switched off or does not support it.</p><p>Try a recent version of Chrome, Edge, Firefox or Safari, or turn on hardware acceleration in your browser settings, then reload.</p></div>');
+  throw new Error('WebGL unavailable'); })();
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -93,17 +98,18 @@ async function loadData(){ let got=null;
     DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; }
   else if(!LIVE.launches){ DATA.up=UPCOMING; DATA.past=PAST; }
   DATA.up.forEach(l=>l.kind='up'); DATA.past.forEach(l=>l.kind='past'); renderSource(); }
-function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : Math.round(m/60)+' h ago'; }
-function renderSource(){ const s=$('src'), live=!!LIVE.launches; s.className='lamp '+(live?'go':'amber');
-  $('srcText').textContent = live? 'Live, updated '+ago(LIVE.launches) : 'Saved data from '+new Date(SNAPSHOT_DATE).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', retrying';
-  s.title = live? 'Launch data from The Space Devs Launch Library 2, refreshed every 10 minutes.' : 'Live data could not be reached from here, so this shows launch data saved on '+new Date(SNAPSHOT_DATE).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'; }
+function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : m<48*60? Math.round(m/60)+' h ago' : Math.round(m/1440)+' days ago'; }
+function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
+  s.className='lamp '+(fresh?'go':'amber');
+  $('srcText').textContent = fresh? 'Live, updated '+ago(LIVE.launches) : got? 'Data from '+ago(LIVE.launches)+', refreshing' : 'Saved data from '+new Date(SNAPSHOT_DATE).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', retrying';
+  s.title = fresh? 'Launch data from The Space Devs Launch Library 2, refreshed every 10 minutes.' : got? 'The newest launch data available is more than an hour old.' : 'Live data could not be reached from here, so this shows launch data saved on '+new Date(SNAPSHOT_DATE).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'; }
 
 // --------- view switching ---------
 function show(name, arg){
   if(name==='learn'){ openLearn(); return; }
   if(current && VIEWS[current].hide) VIEWS[current].hide();
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('act', v.id==='v-'+name));
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('act', b.dataset.v===name));
+  document.querySelectorAll('#tabs button').forEach(b=>{ const on=b.dataset.v===name; b.classList.toggle('act',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   current=name; VIEWS[name].show(arg);
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));

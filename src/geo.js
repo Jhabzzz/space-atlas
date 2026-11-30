@@ -8,8 +8,9 @@ const COUNTRY_NAMES={ 'United States of America':'United States','Dem. Rep. Cong
   'S. Geo. and the Is.':'South Georgia','St. Kitts and Nevis':'Saint Kitts and Nevis','St. Pierre and Miquelon':'Saint Pierre and Miquelon',
   'St. Vin. and Gren.':'Saint Vincent and the Grenadines','U.S. Virgin Is.':'US Virgin Islands','eSwatini':'Eswatini' };
 const GEO=(()=>{
-  const bin=atob(COUNTRY_PTS), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
-  const P=new Int16Array(u8.buffer);
+  // Border points are stored as per-ring deltas in twentieths of a degree (compresses ~2x better than raw).
+  const P=new Int16Array(COUNTRY_DELTAS.length);
+  COUNTRIES.forEach(c=>c.k.forEach(([st,len])=>{ let x=0,y=0; for(let i=st;i<st+len;i+=2){ x+=COUNTRY_DELTAS[i]; y+=COUNTRY_DELTAS[i+1]; P[i]=x; P[i+1]=y; } }));
   const list=COUNTRIES.map(c=>{ const name=COUNTRY_NAMES[c.n]||c.n.replace(/ Is\.$/,' Islands');
     const rings=c.k.map(([st,len])=>{ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let i=st;i<st+len;i+=2){ const x=P[i]/20,y=P[i+1]/20; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } return {st,len,x0,x1,y0,y1}; });
     return { name, lat:c.c[0], lon:c.c[1], area:c.a, rings }; });

@@ -14,6 +14,7 @@ fc.features.forEach((f,i)=>{ const name=f.properties.name; if(!f.geometry) retur
 });
 // pack rings as Int16 (degrees*20), base64
 const nums=[]; out.forEach(o=>{ o.k=o.r.map(r=>{ const st=nums.length; r.forEach(v=>nums.push(Math.round(v*20))); return [st,r.length]; }); delete o.r; });
-const buf=Buffer.from(new Int16Array(nums).buffer).toString('base64');
-const js='const COUNTRIES='+JSON.stringify(out)+';\nconst COUNTRY_PTS="'+buf+'";';
+// store as per-ring deltas (small integers gzip far better than base64)
+const d=[]; out.forEach(o=>o.k.forEach(([st,len])=>{ let px=0,py=0; for(let i=st;i<st+len;i+=2){ d.push(nums[i]-px,nums[i+1]-py); px=nums[i]; py=nums[i+1]; } }));
+const js='const COUNTRIES='+JSON.stringify(out)+';\nconst COUNTRY_DELTAS=['+d.join(',')+'];';
 fs.writeFileSync('countries.js',js); console.log(out.length,'countries',(js.length/1024).toFixed(0)+'KB');
