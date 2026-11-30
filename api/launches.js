@@ -22,11 +22,11 @@ export default async function handler(req,res){
   for(const s of SOURCES){
     try{ const [up,past]=await Promise.all([get(s.base,'upcoming/?limit=60&mode=normal'),get(s.base,'previous/?limit=40&mode=normal')]);
       if(!up.length) throw new Error('empty');
-      res.setHeader('Cache-Control','public, s-maxage=600, stale-while-revalidate=86400');
+      res.setHeader('Access-Control-Allow-Origin','*'); res.setHeader('Cache-Control','public, s-maxage=600, stale-while-revalidate=86400');
       return res.status(200).json({source:s.name,fetchedAt:new Date().toISOString(),up,past}); }
     catch(e){ errors.push(`${s.name}: ${e.message||e}`); }
   }
   // Never cache a failure, so the CDN keeps the last good copy.
-  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Access-Control-Allow-Origin','*'); res.setHeader('Cache-Control','no-store');
   res.status(503).json({error:errors.join('; ')});
 }

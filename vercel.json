@@ -15,14 +15,14 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path((?!api/).*)",
       "has": [
         {
           "type": "host",
           "value": "space-atlas-blond.vercel.app"
         }
       ],
-      "destination": "https://orbitals-app.vercel.app/:path*",
+      "destination": "https://orbitals-app.vercel.app/:path",
       "permanent": true
     }
   ]

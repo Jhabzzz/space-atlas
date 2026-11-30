@@ -6,6 +6,15 @@ initIssTle(ISS_TLE[0],ISS_TLE[1]);
 let ISS_CREW_LIVE=null;
 async function fetchIssTle(){
   try{ const j=await getJSON('/api/iss',15000); if(j.tle&&initIssTle(j.tle[0],j.tle[1])){ ISS_TLE_LIVE=true; } if(j.crew) ISS_CREW_LIVE={...j.crew,at:j.fetchedAt}; LIVE.iss=j.fetchedAt; }catch(e){}
+  // Crew backup: if our API couldn't be reached, read the same Launch Library 2 records directly.
+  if(!ISS_CREW_LIVE){ try{ const st=await getJSON('https://ll.thespacedevs.com/2.3.0/space_stations/4/?mode=detailed',12000);
+    const exps=await Promise.all((st.active_expeditions||[]).map(e=>getJSON(`https://ll.thespacedevs.com/2.3.0/expeditions/${e.id}/`,12000)));
+    const seen=new Set(), people=[];
+    exps.forEach(e=>(e.crew||[]).forEach(c=>{ const a=c.astronaut||{}, im=a.image; if(!a.name||seen.has(a.name)) return; seen.add(a.name);
+      people.push({name:a.name, agency:a.agency?.abbrev||a.agency?.name||'', agencyName:a.agency?.name||'', role:c.role?.role||'',
+        nationality:(a.nationality||[]).map(x=>x.nationality_name||x.name).filter(Boolean).join(', '),
+        photo: im&&(im.thumbnail_url||im.image_url)? {url:im.thumbnail_url||im.image_url, credit:im.credit||'', license:im.license?.name||'', licenseUrl:im.license?.link||''} : null }); }));
+    if(people.length) ISS_CREW_LIVE={expedition:exps.map(e=>e.name).join(', '), people, at:new Date().toISOString()}; }catch(e){} }
   if(!ISS_TLE_LIVE){ try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),6000);
     const r=await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle',{signal:ctl.signal}); if(!r.ok) throw 0;
     const lines=(await r.text()).trim().split(/\r?\n/).map(s=>s.trim()); const l1=lines.find(s=>s.startsWith('1 ')), l2=lines.find(s=>s.startsWith('2 '));

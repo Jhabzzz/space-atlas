@@ -7,6 +7,6 @@ export default async function handler(req,res){
   const keys=Object.keys(GROUPS); const vals=await Promise.all(keys.map(k=>count(GROUPS[k]).catch(()=>null)));
   const counts={}; keys.forEach((k,i)=>counts[k]=vals[i]);
   const ok=counts.active||counts.starlink;
-  res.setHeader('Cache-Control', ok? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'no-store');
+  res.setHeader('Access-Control-Allow-Origin','*'); res.setHeader('Cache-Control', ok? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'no-store');
   res.status(ok?200:503).json({ source:'CelesTrak', fetchedAt:new Date().toISOString(), counts });
 }
