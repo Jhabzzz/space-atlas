@@ -7,7 +7,11 @@ async function crew(){ const r=await fetch('https://ll.thespacedevs.com/2.3.0/sp
   const ex=await Promise.all((j.active_expeditions||[]).map(async e=>{ if(e.crew||e.id==null) return e;
     const x=await fetch(`https://ll.thespacedevs.com/2.3.0/expeditions/${e.id}/`,{headers:{'User-Agent':'orbitals (vercel)'}}); if(!x.ok) throw new Error('ll2 expedition '+x.status); return x.json(); }));
   ex.forEach(e=>(e.crew||[]).forEach(c=>{ const n=c.astronaut?.name; if(!n||names.has(n)) return; names.add(n);
-    people.push({name:n, agency:c.astronaut?.agency?.abbrev||c.astronaut?.agency?.name||'', role:c.role?.role||''}); }));
+    const a=c.astronaut||{}, im=a.image||null;
+    people.push({name:n, agency:a.agency?.abbrev||a.agency?.name||'', agencyName:a.agency?.name||'', role:c.role?.role||'',
+      nationality:(a.nationality||[]).map(x=>x.nationality_name||x.name).filter(Boolean).join(', '),
+      // Photo exactly as Launch Library 2 publishes it, with its credit and license for attribution.
+      photo: im&&(im.thumbnail_url||im.image_url)? { url: im.thumbnail_url||im.image_url, credit: im.credit||'', license: im.license?.name||'', licenseUrl: im.license?.link||'' } : null }); }));
   return { expedition: ex.map(e=>e.name).join(', '), people }; }
 export default async function handler(req,res){
   const [t,c]=await Promise.allSettled([tle(),crew()]);
