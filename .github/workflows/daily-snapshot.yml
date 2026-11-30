@@ -16,7 +16,7 @@ jobs:
       - name: Fetch live launches
         run: |
           set -e
-          curl -sf --max-time 60 https://space-atlas-blond.vercel.app/api/launches -o /tmp/live.json
+          curl -sf --max-time 60 https://orbitals-app.vercel.app/api/launches -o /tmp/live.json
           python3 - <<'PY'
           import json, sys
           j = json.load(open('/tmp/live.json'))

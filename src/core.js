@@ -82,7 +82,7 @@ let DATA={up:[],past:[],hist:HISTORIC.map(h=>Object.assign({},h,{kind:'hist'}))}
 const LIVE={launches:null, iss:null, sats:null};
 async function getJSON(url,ms=8000){ const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),ms); try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(tm); } }
 const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
-const LIVE_SITE='https://space-atlas-blond.vercel.app';
+const LIVE_SITE='https://orbitals-app.vercel.app';
 async function loadData(){ let got=null;
   try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt}; }catch(e){}
   if(!got){ try{ const [u,p]=await Promise.all([tryFetch(API_UP),tryFetch(API_PAST)]); got={up:u,past:p,at:new Date().toISOString()}; }catch(e){} }

@@ -12,6 +12,6 @@ jobs:
       - name: Request each feed
         run: |
           for p in api/launches api/iss api/sats; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://space-atlas-blond.vercel.app/$p")
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://orbitals-app.vercel.app/$p")
             echo "$p -> $code"
           done
