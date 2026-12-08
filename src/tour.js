@@ -60,6 +60,23 @@ const TOUR=(()=>{
       e.preventDefault(); b[(k+(e.shiftKey?-1:1)+b.length)%b.length].focus(); } });
   addEventListener('resize',()=>{ if(open) place(); });
   const seen=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return true; } };
-  return { start, end, firstVisit(){ if(!seen()) setTimeout(start,700); }, get open(){ return open; } };
+  // First-time welcome pop-up: offers the tour, or lets people skip it. Shown once, right after entering.
+  const pop=document.createElement('div'); pop.id='tourPop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-modal','true'); pop.setAttribute('aria-labelledby','tourPopTitle');
+  pop.innerHTML=`<div class="tp-card">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true">${(document.querySelector('#top .brand svg')||{innerHTML:''}).innerHTML}</svg>
+      <h2 id="tourPopTitle">New to Orbitals?</h2>
+      <p>Take a 30-second tour of what everything does, or skip it and explore on your own. You can replay it any time from the Tour button.</p>
+      <div class="tp-acts"><button class="go" data-p="go">Take the tour</button><button data-p="skip">Skip</button></div>
+    </div>`;
+  document.body.appendChild(pop);
+  let popOpen=false;
+  function closePop(take){ popOpen=false; pop.classList.remove('on'); document.body.classList.remove('popping');
+    if(take) start(); else { try{ localStorage.setItem(KEY,'1'); }catch(e){} } }
+  pop.addEventListener('click',e=>{ const a=e.target.closest('button')?.dataset.p; if(a) closePop(a==='go'); else if(e.target===pop) closePop(false); });
+  pop.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); closePop(false); }
+    else if(e.key==='Tab'){ const b=[...pop.querySelectorAll('button')]; const k=b.indexOf(document.activeElement); e.preventDefault(); b[(k+(e.shiftKey?-1:1)+b.length)%b.length].focus(); } });
+  function welcome(){ if(seen()||popOpen||open||introOpen) return; popOpen=true; document.body.classList.add('popping'); pop.classList.add('on');
+    setTimeout(()=>pop.querySelector('[data-p=go]').focus({preventScroll:true}),50); }
+  return { start, end, firstVisit(){ setTimeout(welcome,700); }, get open(){ return open||popOpen; } };
 })();
 $('tourBtn').onclick=()=>TOUR.start();

@@ -8,8 +8,8 @@ function openIntro(){ const el=$('intro'); el.style.display='block'; setTimeout(
 function closeIntro(then){ const el=$('intro'); el.style.opacity=0; introOpen=false; clock.getDelta(); if(then) then();
   setTimeout(()=>{ if(introOpen) return; el.style.display='none'; if(bhUnmount){ bhUnmount(); bhUnmount=null; } },550); }
 $('enterGlobe').onclick=()=>{ closeIntro(); TOUR.firstVisit(); };
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&introOpen&&!$('enterGlobe').disabled&&!(typeof TOUR!=='undefined'&&TOUR.open)) closeIntro(); });
-$('enterIss').onclick=()=>closeIntro(()=>show('sats','iss'));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&introOpen&&!$('enterGlobe').disabled&&!(typeof TOUR!=='undefined'&&TOUR.open)){ closeIntro(); TOUR.firstVisit(); } });
+$('enterIss').onclick=()=>{ closeIntro(()=>show('sats','iss')); TOUR.firstVisit(); };
 document.querySelector('#top .brand').addEventListener('click',e=>{ e.preventDefault(); openIntro(); });
 function openLearn(){ $('learn').style.display='flex'; if(!REDUCED&&!ringsUnmount) ringsUnmount=mountComponent(ShaderAnimation,{},$('learnBg')); }
 function closeLearn(){ $('learn').style.display='none'; if(ringsUnmount){ ringsUnmount(); ringsUnmount=null; } }

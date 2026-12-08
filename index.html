@@ -323,6 +323,17 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 #tourTip .tt-skip{background:none;border:none;box-shadow:none;color:var(--ink-3);text-decoration:underline;padding:6px 2px}
 #tourTip button{min-height:34px}
 @media (prefers-reduced-motion:reduce){body.touring #tourHole{transition:none}}
+#tourPop{position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.6);padding:20px}
+#tourPop.on{display:flex;animation:popFade var(--t-std,250ms) ease}
+#tourPop .tp-card{width:min(400px,100%);background:var(--console);color:var(--ink);border:1px solid var(--groove);border-radius:6px;padding:24px 24px 20px;box-shadow:0 20px 48px rgba(0,0,0,.45);animation:popRise var(--t-large,400ms) cubic-bezier(.2,.7,.2,1)}
+#tourPop svg{display:block;color:var(--ink)}
+#tourPop h2{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.05;margin-top:14px}
+#tourPop p{font-size:13.5px;line-height:1.55;color:var(--ink-2);margin-top:10px}
+#tourPop .tp-acts{display:flex;gap:10px;margin-top:20px}
+#tourPop .tp-acts button{min-height:42px;padding:10px 18px;font-size:14px}
+#tourPop .tp-acts .go{background:var(--amber);color:#050505;border-color:var(--amber);font-weight:700}
+@keyframes popFade{from{opacity:0}}@keyframes popRise{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){#tourPop.on,#tourPop .tp-card{animation:none}}
 </style>
 </head>
 <body>
@@ -3186,8 +3197,8 @@ function openIntro(){ const el=$('intro'); el.style.display='block'; setTimeout(
 function closeIntro(then){ const el=$('intro'); el.style.opacity=0; introOpen=false; clock.getDelta(); if(then) then();
   setTimeout(()=>{ if(introOpen) return; el.style.display='none'; if(bhUnmount){ bhUnmount(); bhUnmount=null; } },550); }
 $('enterGlobe').onclick=()=>{ closeIntro(); TOUR.firstVisit(); };
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&introOpen&&!$('enterGlobe').disabled&&!(typeof TOUR!=='undefined'&&TOUR.open)) closeIntro(); });
-$('enterIss').onclick=()=>closeIntro(()=>show('sats','iss'));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&introOpen&&!$('enterGlobe').disabled&&!(typeof TOUR!=='undefined'&&TOUR.open)){ closeIntro(); TOUR.firstVisit(); } });
+$('enterIss').onclick=()=>{ closeIntro(()=>show('sats','iss')); TOUR.firstVisit(); };
 document.querySelector('#top .brand').addEventListener('click',e=>{ e.preventDefault(); openIntro(); });
 function openLearn(){ $('learn').style.display='flex'; if(!REDUCED&&!ringsUnmount) ringsUnmount=mountComponent(ShaderAnimation,{},$('learnBg')); }
 function closeLearn(){ $('learn').style.display='none'; if(ringsUnmount){ ringsUnmount(); ringsUnmount=null; } }
@@ -3255,7 +3266,24 @@ const TOUR=(()=>{
       e.preventDefault(); b[(k+(e.shiftKey?-1:1)+b.length)%b.length].focus(); } });
   addEventListener('resize',()=>{ if(open) place(); });
   const seen=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return true; } };
-  return { start, end, firstVisit(){ if(!seen()) setTimeout(start,700); }, get open(){ return open; } };
+  // First-time welcome pop-up: offers the tour, or lets people skip it. Shown once, right after entering.
+  const pop=document.createElement('div'); pop.id='tourPop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-modal','true'); pop.setAttribute('aria-labelledby','tourPopTitle');
+  pop.innerHTML=`<div class="tp-card">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true">${(document.querySelector('#top .brand svg')||{innerHTML:''}).innerHTML}</svg>
+      <h2 id="tourPopTitle">New to Orbitals?</h2>
+      <p>Take a 30-second tour of what everything does, or skip it and explore on your own. You can replay it any time from the Tour button.</p>
+      <div class="tp-acts"><button class="go" data-p="go">Take the tour</button><button data-p="skip">Skip</button></div>
+    </div>`;
+  document.body.appendChild(pop);
+  let popOpen=false;
+  function closePop(take){ popOpen=false; pop.classList.remove('on'); document.body.classList.remove('popping');
+    if(take) start(); else { try{ localStorage.setItem(KEY,'1'); }catch(e){} } }
+  pop.addEventListener('click',e=>{ const a=e.target.closest('button')?.dataset.p; if(a) closePop(a==='go'); else if(e.target===pop) closePop(false); });
+  pop.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); closePop(false); }
+    else if(e.key==='Tab'){ const b=[...pop.querySelectorAll('button')]; const k=b.indexOf(document.activeElement); e.preventDefault(); b[(k+(e.shiftKey?-1:1)+b.length)%b.length].focus(); } });
+  function welcome(){ if(seen()||popOpen||open||introOpen) return; popOpen=true; document.body.classList.add('popping'); pop.classList.add('on');
+    setTimeout(()=>pop.querySelector('[data-p=go]').focus({preventScroll:true}),50); }
+  return { start, end, firstVisit(){ setTimeout(welcome,700); }, get open(){ return open||popOpen; } };
 })();
 $('tourBtn').onclick=()=>TOUR.start();
 
