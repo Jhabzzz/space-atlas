@@ -36,12 +36,19 @@ VIEWS.earth = (()=>{
     latAnchors.forEach(a=>a.o.position.copy(ll2v(a.la,lo0,R*1.003))); lonAnchors.forEach(a=>a.o.position.copy(ll2v(la0,a.lo,R*1.003))); return c; }
 
   // ---- satellite shells ----
+  // Real orbital speeds (Kepler), sped up SAT_SPEED times, measured against the rotating Earth:
+  // geostationary satellites hold still over the equator and low-orbit ones drift east, as in reality.
+  const MU_KM=398600.4418, OMEGA_E=7.2921159e-5;
+  const SAT_SPEED=matchMedia('(prefers-reduced-motion: reduce)').matches? 1 : 60;
+  const meanMotion=altKm=>Math.sqrt(MU_KM/Math.pow(6378.137+altKm,3));   // rad/s; orbit radius from the equatorial radius
+  const tmpM={inc:0,raan:0};
+  function groundOrbitPos(m,r,n,simT,out){ tmpM.inc=m.inc; tmpM.raan=m.raan+OMEGA_E*simT; return orbitPos(tmpM,r,m.ph-n*simT,out); }
   const satLayer=new THREE.Group(); scene.add(satLayer);
   function shell(n, altKm, incls, color, size, planes){ const r=R+altKm/6371; const pos=new Float32Array(n*3); const meta=[];
     for(let i=0;i<n;i++){ const inc=incls[i%incls.length]*Math.PI/180; const pl=planes?(i%planes):Math.floor(Math.random()*72); const raan=pl/(planes||72)*Math.PI*2; meta.push({inc,raan,ph:Math.random()*Math.PI*2}); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const pts=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:.7,depthWrite:false}));
-    pts.userData={meta,r,w:.16*Math.pow(r,-1.5)}; satLayer.add(pts); return pts; }
+    pts.userData={meta,r,n:meanMotion(altKm)}; satLayer.add(pts); return pts; }
   const shells=[ shell(2600,550,[53,53,53,70,97.6],0xc9d8ea,.007), shell(60,20200,[55],0x8fe0a8,.03,6), shell(160,35786,[0],0xffc35a,.035,1) ];
   const tmpV=new THREE.Vector3();
   function orbitPos(m,r,ang,out){ const x=Math.cos(ang)*r, y=Math.sin(ang)*r; // in orbital plane
@@ -54,9 +61,9 @@ VIEWS.earth = (()=>{
   const stn=[{n:'Tiangong (China)',inc:41.5,alt:390,raan:3.6,ph:2,c:0xffc35a}].map(s=>{
     const m={inc:s.inc*Math.PI/180,raan:s.raan,ph:s.ph}; const r=R+s.alt/6371*3; // altitude exaggerated 3x so it’s visible
     const pts=[]; for(let i=0;i<=128;i++) pts.push(orbitPos(m,r,i/128*Math.PI*2,new THREE.Vector3()));
-    stations.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:s.c,transparent:true,opacity:.3})));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:s.c,transparent:true,opacity:.3})); stations.add(line);
     const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:s.c,transparent:true,depthWrite:false})); spr.scale.set(.05,.05,1); stations.add(spr);
-    labels.add(s.n,spr,{cls:'small',hideBehind:true}); return {m,r,spr}; });
+    labels.add(s.n,spr,{cls:'small',hideBehind:true}); return {m,r,spr,line,n:meanMotion(s.alt)}; });  // speed from the true altitude
   // ISS: real position from its orbital elements (altitude exaggerated 3x on this globe)
   const issSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(255,255,255,1)','rgba(255,90,70,.9)','rgba(207,59,45,0)'),transparent:true,depthWrite:false})); issSpr.scale.set(.09,.09,1); stations.add(issSpr);
   const issLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xff5a46,transparent:true,opacity:.75})); stations.add(issLine);
@@ -156,8 +163,9 @@ VIEWS.earth = (()=>{
     hide(){ controls.enabled=false; labels.hide(); hideTip(); },
     update(dt){ time+=dt;
       if(fly){ fly.t=Math.min(fly.t+dt*1.1,1); const e=1-Math.pow(1-fly.t,3); const len=lerp(fly.from.length(),fly.to.length(),e); camera.position.copy(fly.from.clone().normalize().lerp(fly.to.clone().normalize(),e).normalize().multiplyScalar(len)); if(fly.t>=1) fly=null; }
-      if(satLayer.visible) shells.forEach(s=>{ const a=s.geometry.attributes.position.array, m=s.userData.meta; for(let i=0;i<m.length;i++){ orbitPos(m[i],s.userData.r,m[i].ph+time*s.userData.w*6,tmpV); a[i*3]=tmpV.x; a[i*3+1]=tmpV.y; a[i*3+2]=tmpV.z; } s.geometry.attributes.position.needsUpdate=true; });
-      stn.forEach(s=>orbitPos(s.m,s.r,s.m.ph+time*.25,s.spr.position)); issUpdate();
+      const simT=time*SAT_SPEED;
+      if(satLayer.visible) shells.forEach(s=>{ const a=s.geometry.attributes.position.array, m=s.userData.meta; for(let i=0;i<m.length;i++){ groundOrbitPos(m[i],s.userData.r,s.userData.n,simT,tmpV); a[i*3]=tmpV.x; a[i*3+1]=tmpV.y; a[i*3+2]=tmpV.z; } s.geometry.attributes.position.needsUpdate=true; });
+      stn.forEach(s=>{ groundOrbitPos(s.m,s.r,s.n,simT,s.spr.position); s.line.rotation.y=-OMEGA_E*simT; });  // the orbit's plane turns with respect to the ground issUpdate();
       pickables.forEach(s=>{ const k=s.userData.base*(1+.25*Math.sin(time*3+s.position.x*10)); s.scale.set(k,k,1); });
       const d=camera.position.length(); ringAnchors.forEach((o,i)=>{ labels.items.find(it=>it.obj===o).visible = satLayer.visible && (i===0? d<5 : d>4); });
       labels.items.filter(i=>i.isPad).forEach(i=>i.visible=d<4.2);

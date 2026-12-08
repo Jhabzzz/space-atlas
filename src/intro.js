@@ -7,7 +7,7 @@ function openIntro(){ const el=$('intro'); el.style.display='block'; requestAnim
       elevation:narrow?-7:-5.5, fov:narrow?58:42, glow:narrow?.85:1, steps:narrow?200:300, resolution:narrow?.6:.7, starBrightness:.3 },$('bhHost')); } }
 function closeIntro(then){ const el=$('intro'); el.style.opacity=0; introOpen=false; clock.getDelta(); if(then) then();
   setTimeout(()=>{ if(introOpen) return; el.style.display='none'; if(bhUnmount){ bhUnmount(); bhUnmount=null; } },550); }
-$('enterGlobe').onclick=()=>closeIntro();
+$('enterGlobe').onclick=()=>{ closeIntro(); TOUR.firstVisit(); };
 $('enterIss').onclick=()=>closeIntro(()=>show('sats','iss'));
 document.querySelector('#top .brand').addEventListener('click',openIntro);
 function openLearn(){ $('learn').style.display='flex'; if(!REDUCED&&!ringsUnmount) ringsUnmount=mountComponent(ShaderAnimation,{},$('learnBg')); }

@@ -274,6 +274,20 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
 .crewcard .cc-body{display:flex;flex-direction:column;gap:2px;margin-top:8px}
 .crewcard b{font-size:14px}.crewcard span{font-size:12px;color:var(--ink-2)}
 .crewcard small{font-size:10.5px;color:var(--ink-3);margin-top:4px;line-height:1.35}.crewcard small a{color:inherit}
+#tourBtn{align-self:center;margin:0 6px 0 0;white-space:nowrap}
+@media (max-width:760px){#tourBtn{padding:6px 10px;margin:0 4px}#tourBtn .tl{display:none}#tourBtn::before{content:'?';font-weight:700}#themeBtn{font-size:0;padding:6px 9px;margin:0 6px 0 0}#themeBtn svg{margin:0}}
+#tourVeil,#tourHole,#tourTip{display:none}
+body.touring #tourVeil{display:block;position:fixed;inset:0;z-index:70}
+body.touring #tourHole{display:block;position:fixed;z-index:71;pointer-events:none;border:2px solid var(--amber);box-shadow:0 0 0 9999px rgba(3,6,12,.62);transition:left var(--t-std,250ms) ease,top var(--t-std,250ms) ease,width var(--t-std,250ms) ease,height var(--t-std,250ms) ease}
+body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--console);color:var(--ink);border:1px solid var(--groove);border-radius:4px;padding:14px 16px 12px;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+#tourTip .tt-step{font-family:var(--num,monospace);font-size:11px;color:var(--ink-3)}
+#tourTip h2{font-size:15px;margin-top:4px}
+#tourTip p{font-size:13px;line-height:1.5;color:var(--ink-2);margin-top:6px}
+#tourTip .tt-acts{display:flex;align-items:center;gap:8px;margin-top:14px}
+#tourTip .tt-acts span{flex:1}
+#tourTip .tt-skip{background:none;border:none;box-shadow:none;color:var(--ink-3);text-decoration:underline;padding:6px 2px}
+#tourTip button{min-height:34px}
+@media (prefers-reduced-motion:reduce){body.touring #tourHole{transition:none}}
 </style>
 </head>
 <body>
@@ -303,6 +317,7 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
     <button data-v="solar">Solar system</button>
     <button data-v="learn">How it works</button>
   </nav>
+  <button id="tourBtn" title="Show the guided tour" aria-label="Guided tour"><span class="tl">Tour</span></button>
   <button id="themeBtn" aria-pressed="false"></button>
   <div class="src"><span id="src" class="lamp amber"><span id="srcText">Loading</span></span></div>
 </header>
@@ -314,7 +329,7 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
     <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
     <div class="sec"><div class="lbl">Show on the globe</div>
       <div class="switches"><button id="lySat" class="on">Satellite shells</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid" class="on">Latitude and longitude</button></div>
-      <p class="note">Shell density is illustrative. The Satellites tab has the real counts.</p></div>
+      <p class="note" id="satSpeedNote">Satellites move at 60× real speed: a low-orbit lap takes about 95 seconds here instead of 95 minutes, and geostationary ones hold still over the equator, as they really do. The ISS marker is its real position, at real speed. Shell density is illustrative; the Satellites tab has the real counts.</p></div>
   </aside>
   <aside class="right panel">
     <div class="sec">
