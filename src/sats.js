@@ -6,6 +6,15 @@ initIssTle(ISS_TLE[0],ISS_TLE[1]);
 let ISS_CREW_LIVE=null;
 async function fetchIssTle(){
   try{ const j=await getJSON('/api/iss',15000); if(j.tle&&initIssTle(j.tle[0],j.tle[1])){ ISS_TLE_LIVE=true; } if(j.crew) ISS_CREW_LIVE={...j.crew,at:j.fetchedAt}; LIVE.iss=j.fetchedAt; }catch(e){}
+  // Crew backup: if our API couldn't be reached, read the same Launch Library 2 records directly.
+  if(!ISS_CREW_LIVE){ try{ const st=await getJSON('https://ll.thespacedevs.com/2.3.0/space_stations/4/?mode=detailed',12000);
+    const exps=await Promise.all((st.active_expeditions||[]).map(e=>getJSON(`https://ll.thespacedevs.com/2.3.0/expeditions/${e.id}/`,12000)));
+    const seen=new Set(), people=[];
+    exps.forEach(e=>(e.crew||[]).forEach(c=>{ const a=c.astronaut||{}, im=a.image; if(!a.name||seen.has(a.name)) return; seen.add(a.name);
+      people.push({name:a.name, agency:a.agency?.abbrev||a.agency?.name||'', agencyName:a.agency?.name||'', role:c.role?.role||'',
+        nationality:(a.nationality||[]).map(x=>x.nationality_name||x.name).filter(Boolean).join(', '),
+        photo: im&&(im.thumbnail_url||im.image_url)? {url:im.thumbnail_url||im.image_url, credit:im.credit||'', license:im.license?.name||'', licenseUrl:im.license?.link||''} : null }); }));
+    if(people.length) ISS_CREW_LIVE={expedition:exps.map(e=>e.name).join(', '), people, at:new Date().toISOString()}; }catch(e){} }
   if(!ISS_TLE_LIVE){ try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),6000);
     const r=await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle',{signal:ctl.signal}); if(!r.ok) throw 0;
     const lines=(await r.text()).trim().split(/\r?\n/).map(s=>s.trim()); const l1=lines.find(s=>s.startsWith('1 ')), l2=lines.find(s=>s.startsWith('2 '));
@@ -138,9 +147,36 @@ VIEWS.sats = (()=>{
       <table class="kv" style="max-width:520px"><tr><td>Altitude</td><td>${c.alt}</td></tr><tr><td>Inclination</td><td>${c.inc}</td></tr><tr><td>Country</td><td>${c.cc}</td></tr></table>`;
     $('satX').onclick=()=>pick(id); }
   renderList();
-  function renderCrew(){ const live=ISS_CREW_LIVE; const people= live? live.people.map(p=>[p.name,[p.agency,p.role&&/commander/i.test(p.role)?'commander':''].filter(Boolean).join(', ')]) : ISS_CREW;
-    $('issCrew').innerHTML=`<div class="lbl">${live?'On board now'+(live.expedition?' ('+live.expedition+')':''):'On board (Expedition 75, as of Nov 23 2026)'}</div><div class="crew">${people.map(([n,a])=>`<div>${n} <span>${a}</span></div>`).join('')}</div>
-      <p class="note">${live?'Live from Launch Library 2, updated '+ago(live.at)+'.':'Saved list. Live crew data could not be reached from here.'}</p>`; }
+  function renderCrew(){ const live=ISS_CREW_LIVE;
+    const people= live? live.people : ISS_CREW.map(([name,a])=>({name, agency:a, saved:true}));
+    const sub=p=> p.saved? p.agency : [p.agency, p.role&&/commander/i.test(p.role)?'commander':''].filter(Boolean).join(', ');
+    $('issCrew').innerHTML=`<div class="lbl">${live?'On board now'+(live.expedition?' ('+live.expedition+')':''):'On board (Expedition 75, as of Nov 23 2026)'}</div>
+      <div class="crew">${people.map((p,i)=>`<div class="crewrow" tabindex="0" data-i="${i}" aria-describedby="crewCard">${esc(p.name)} <span>${esc(sub(p))}</span></div>`).join('')}</div>
+      <p class="note">${live?'Live from Launch Library 2, updated '+ago(live.at)+'. Hover a name for their photo.':'Saved list. Live crew data could not be reached from here.'}</p>`;
+    crewPeople=people; }
+  // Hover (or focus, or tap) a crew member to see who they are.
+  let crewPeople=[]; const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const crewCardEl=document.createElement('div'); crewCardEl.id='crewCard'; crewCardEl.className='crewcard panel'; crewCardEl.setAttribute('role','tooltip'); document.body.appendChild(crewCardEl);
+  function showCard(row){ const p=crewPeople[+row.dataset.i]; if(!p) return;
+    const initials=p.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('');
+    const role=p.role? p.role : p.saved&&/commander/i.test(p.agency)? 'Commander' : '';
+    crewCardEl.innerHTML=`${p.photo? `<img src="${esc(p.photo.url)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ini',textContent:'${esc(initials)}'}))">` : `<div class="ini" aria-hidden="true">${esc(initials)}</div>`}
+      <div class="cc-body"><b>${esc(p.name)}</b>
+      ${role?`<span>${esc(role)}</span>`:''}
+      <span>${esc(p.agencyName||p.agency.replace(/, commander$/i,''))}</span>
+      ${p.nationality?`<span>${esc(p.nationality)}</span>`:''}
+      ${p.photo? `<small>${p.photo.credit?'Photo: '+esc(p.photo.credit):'Photo via Launch Library 2'}${p.photo.license&&!/^unknown$/i.test(p.photo.license)?' · '+(p.photo.licenseUrl?`<a href="${esc(p.photo.licenseUrl)}" target="_blank" rel="noopener">${esc(p.photo.license)}</a>`:esc(p.photo.license)):''}</small>` : `<small>${p.saved?'No photo in the saved list.':'No photo published for this astronaut.'}</small>`}</div>`;
+    const r=row.getBoundingClientRect(); crewCardEl.style.display='block';
+    const h=crewCardEl.offsetHeight, w=crewCardEl.offsetWidth; let x=r.right+10, y=r.top+r.height/2-h/2;
+    if(x+w>innerWidth-8) x=Math.max(8,r.left); if(x===r.left) y=r.bottom+8;
+    crewCardEl.style.left=x+'px'; crewCardEl.style.top=Math.max(62,Math.min(innerHeight-h-8,y))+'px'; }
+  function hideCard(){ crewCardEl.style.display='none'; }
+  $('issCrew').addEventListener('mouseover',e=>{ const row=e.target.closest('.crewrow'); if(row) showCard(row); });
+  $('issCrew').addEventListener('mouseleave',hideCard);
+  $('issCrew').addEventListener('focusin',e=>{ const row=e.target.closest('.crewrow'); if(row) showCard(row); });
+  $('issCrew').addEventListener('focusout',hideCard);
+  $('issCrew').addEventListener('click',e=>{ const row=e.target.closest('.crewrow'); if(!row) return; crewCardEl.style.display==='block'&&crewCardEl.dataset.i===row.dataset.i? hideCard() : (showCard(row), crewCardEl.dataset.i=row.dataset.i); });
+  addEventListener('keydown',e=>{ if(e.key==='Escape') hideCard(); });
   renderCrew();
 
   // ---------------- SIGNAL PATHS ----------------

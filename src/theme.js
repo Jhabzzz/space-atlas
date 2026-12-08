@@ -6,7 +6,7 @@ let THEME='light';
 function setTheme(t,save){ THEME=t; document.documentElement.dataset.theme=t;
   ['earth','sats','hangar','moon','solar'].forEach(k=>{ const s=VIEWS[k]&&VIEWS[k].scene; if(s&&s.background) s.background.setHex(THEME_SKY[t]); });
   const dark=t==='dark', label=dark? ICON_SUN+'Light theme' : ICON_MOON+'Dark theme';
-  [$('themeBtn')].filter(Boolean).forEach(b=>{ b.innerHTML=label; b.setAttribute('aria-pressed',String(dark)); b.title=dark?'Switch to the light theme':'Switch to the dark theme'; });
+  [$('themeBtn')].filter(Boolean).forEach(b=>{ b.innerHTML=label; b.setAttribute('aria-pressed',String(dark)); b.title=dark?'Switch to the light theme':'Switch to the dark theme'; b.setAttribute('aria-label',b.title); });
   if(save){ try{ localStorage.setItem('orbitals-theme',t); }catch(e){} } }
 (()=>{ let t=null; try{ t=localStorage.getItem('orbitals-theme')||localStorage.getItem('atlas-theme'); }catch(e){}
   if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

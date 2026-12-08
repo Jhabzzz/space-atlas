@@ -12,5 +12,18 @@
       "path": "/api/sats",
       "schedule": "11 11 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "space-atlas-blond.vercel.app"
+        }
+      ],
+      "destination": "https://orbitals-app.vercel.app/:path",
+      "permanent": true
+    }
   ]
 }

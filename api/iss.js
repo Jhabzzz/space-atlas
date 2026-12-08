@@ -7,13 +7,18 @@ async function crew(){ const r=await fetch('https://ll.thespacedevs.com/2.3.0/sp
   const ex=await Promise.all((j.active_expeditions||[]).map(async e=>{ if(e.crew||e.id==null) return e;
     const x=await fetch(`https://ll.thespacedevs.com/2.3.0/expeditions/${e.id}/`,{headers:{'User-Agent':'orbitals (vercel)'}}); if(!x.ok) throw new Error('ll2 expedition '+x.status); return x.json(); }));
   ex.forEach(e=>(e.crew||[]).forEach(c=>{ const n=c.astronaut?.name; if(!n||names.has(n)) return; names.add(n);
-    people.push({name:n, agency:c.astronaut?.agency?.abbrev||c.astronaut?.agency?.name||'', role:c.role?.role||''}); }));
+    const a=c.astronaut||{}, im=a.image||null;
+    people.push({name:n, agency:a.agency?.abbrev||a.agency?.name||'', agencyName:a.agency?.name||'', role:c.role?.role||'',
+      nationality:(a.nationality||[]).map(x=>x.nationality_name||x.name).filter(Boolean).join(', '),
+      // Photo exactly as Launch Library 2 publishes it, with its credit and license for attribution.
+      photo: im&&(im.thumbnail_url||im.image_url)? { url: im.thumbnail_url||im.image_url, credit: im.credit||'', license: im.license?.name||'', licenseUrl: im.license?.link||'' } : null }); }));
   return { expedition: ex.map(e=>e.name).join(', '), people }; }
 export default async function handler(req,res){
   const [t,c]=await Promise.allSettled([tle(),crew()]);
   const ok=t.status==='fulfilled';
   // Cache only a response that has the orbit; a failure is never cached, so the CDN keeps the last good copy.
-  res.setHeader('Cache-Control', ok? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'no-store');
+  res.setHeader('Access-Control-Allow-Origin','*'); const crewOk=c.status==='fulfilled'&&c.value.people.length>0;
+  res.setHeader('Cache-Control', !ok? 'no-store' : crewOk? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'public, s-maxage=120');
   res.status(ok?200:503).json({ fetchedAt:new Date().toISOString(),
     tle: t.status==='fulfilled'? t.value : null, tleError: t.status==='rejected'? String(t.reason) : undefined,
     crew: c.status==='fulfilled' && c.value.people.length? c.value : null, crewError: c.status==='rejected'? String(c.reason)+(c.reason?.cause?' ('+String(c.reason.cause)+')':'') : undefined });

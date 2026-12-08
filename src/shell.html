@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbitals — Beyond Earth. Within reach.</title>
 <meta name="description" content="Explore space with Orbitals: live rocket launches from every pad on Earth, the International Space Station tracked in real time, satellite constellations, a 3D launch simulator, the Moon and the solar system.">
-<link rel="canonical" href="https://space-atlas-blond.vercel.app/">
+<link rel="canonical" href="https://orbitals-app.vercel.app/">
 <meta name="theme-color" content="#050505">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Orbitals">
 <meta property="og:title" content="Orbitals — Beyond Earth. Within reach.">
 <meta property="og:description" content="Live rocket launches, the ISS tracked in real time, satellite constellations and interactive 3D spaceflight, all in the browser.">
-<meta property="og:url" content="https://space-atlas-blond.vercel.app/"><meta property="og:image" content="https://space-atlas-blond.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://orbitals-app.vercel.app/"><meta property="og:image" content="https://orbitals-app.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Orbitals: a ray-traced black hole beside the words Beyond Earth. Within reach.">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Orbitals — Beyond Earth. Within reach."><meta name="twitter:description" content="Live rocket launches, the ISS in real time and interactive 3D spaceflight."><meta name="twitter:image" content="https://space-atlas-blond.vercel.app/og.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Orbitals — Beyond Earth. Within reach."><meta name="twitter:description" content="Live rocket launches, the ISS in real time and interactive 3D spaceflight."><meta name="twitter:image" content="https://orbitals-app.vercel.app/og.jpg">
 <link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -301,6 +301,28 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
   .left{display:none}.right{top:auto;height:38vh;width:100%}.drawer,#lCtl,#hCtl{left:0;right:0;bottom:38vh}
   #learn .cols,#learn .phys{grid-template-columns:1fr}
 }
+.crewrow{cursor:default;border-radius:2px;padding:1px 4px;margin:0 -4px}
+.crewrow:hover,.crewrow:focus-visible{background:var(--sel)}
+.crewcard{position:fixed;z-index:40;display:none;width:230px;padding:10px;pointer-events:auto}
+.crewcard img,.crewcard .ini{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;background:var(--console-lo);border:1px solid var(--groove)}
+.crewcard .ini{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:var(--ink-3)}
+.crewcard .cc-body{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.crewcard b{font-size:14px}.crewcard span{font-size:12px;color:var(--ink-2)}
+.crewcard small{font-size:10.5px;color:var(--ink-3);margin-top:4px;line-height:1.35}.crewcard small a{color:inherit}
+#tourBtn{align-self:center;margin:0 6px 0 0;white-space:nowrap}
+@media (max-width:760px){#tourBtn{padding:6px 10px;margin:0 4px}#tourBtn .tl{display:none}#tourBtn::before{content:'?';font-weight:700}#themeBtn{font-size:0;padding:6px 9px;margin:0 6px 0 0}#themeBtn svg{margin:0}}
+#tourVeil,#tourHole,#tourTip{display:none}
+body.touring #tourVeil{display:block;position:fixed;inset:0;z-index:70}
+body.touring #tourHole{display:block;position:fixed;z-index:71;pointer-events:none;border:2px solid var(--amber);box-shadow:0 0 0 9999px rgba(3,6,12,.62);transition:left var(--t-std,250ms) ease,top var(--t-std,250ms) ease,width var(--t-std,250ms) ease,height var(--t-std,250ms) ease}
+body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--console);color:var(--ink);border:1px solid var(--groove);border-radius:4px;padding:14px 16px 12px;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+#tourTip .tt-step{font-family:var(--num,monospace);font-size:11px;color:var(--ink-3)}
+#tourTip h2{font-size:15px;margin-top:4px}
+#tourTip p{font-size:13px;line-height:1.5;color:var(--ink-2);margin-top:6px}
+#tourTip .tt-acts{display:flex;align-items:center;gap:8px;margin-top:14px}
+#tourTip .tt-acts span{flex:1}
+#tourTip .tt-skip{background:none;border:none;box-shadow:none;color:var(--ink-3);text-decoration:underline;padding:6px 2px}
+#tourTip button{min-height:34px}
+@media (prefers-reduced-motion:reduce){body.touring #tourHole{transition:none}}
 </style>
 </head>
 <body>
@@ -337,6 +359,7 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
     <button data-v="solar">Solar system</button>
     <button data-v="learn">How it works</button>
   </nav>
+  <button id="tourBtn" title="Show the guided tour" aria-label="Guided tour"><span class="tl">Tour</span></button>
   <button id="themeBtn" aria-pressed="false"></button>
   <div class="src"><span id="src" class="lamp amber"><span id="srcText">Loading</span></span></div>
 </header>
@@ -348,7 +371,7 @@ svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
     <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
     <div class="sec"><div class="lbl">Show on the globe</div>
       <div class="switches"><button id="lySat" class="on">Satellite shells</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid" class="on">Latitude and longitude</button></div>
-      <p class="note">Shell density is illustrative. The Satellites tab has the real counts.</p></div>
+      <p class="note" id="satSpeedNote">Satellites move at 60× real speed: a low-orbit lap takes about 95 seconds here instead of 95 minutes, and geostationary ones hold still over the equator, as they really do. The ISS marker is its real position, at real speed. Shell density is illustrative; the Satellites tab has the real counts.</p></div>
   </aside>
   <aside class="right panel">
     <div class="sec">

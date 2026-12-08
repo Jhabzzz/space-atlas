@@ -4,7 +4,7 @@
 
 Orbitals is an interactive 3D view of humanity's presence in space, running entirely in the browser: every upcoming and recent orbital launch on a globe, the International Space Station tracked in real time, the big satellite constellations, a launch simulator with a working cockpit, a hangar of rockets with an X-ray view, the Moon's landing sites and the solar system with active spacecraft.
 
-**Live:** https://space-atlas-blond.vercel.app
+**Live:** https://orbitals-app.vercel.app
 
 ![Orbitals homepage: a ray-traced black hole beside the Orbitals wordmark](docs/screenshots/home-desktop.jpg)
 
@@ -55,6 +55,8 @@ Limits, stated plainly: the black hole does not spin (no Kerr frame dragging); t
 - **Country lookup.** Natural Earth 1:50m borders, simplified and stored as per-ring coordinate deltas (47 KB gzipped instead of 107 KB as base64). A point-in-polygon test with bounding-box rejection names the place under the cursor, with a 30 km coastline tolerance so coastal launch pads aren't reported as ocean.
 - **Caching.** API responses are cached at Vercel's CDN with `stale-while-revalidate`, which keeps the free Launch Library 2 tier (15 requests/hour) well within limits however many people visit.
 - **Fonts.** Self-hosted WOFF2 (no third-party font requests). B612, designed for Airbus cockpit displays, for the interface and data; Instrument Serif for display type.
+- **Guided tour.** A first-visit walkthrough spotlights each part of the Launches screen, with Skip, Back/Next, arrow keys and Escape; steps that aren't on screen are skipped on phones.
+- **Honest motion.** Globe satellites follow their real Kepler periods, sped up 60× and labelled, measured against the rotating Earth so geostationary ones hold still. The ISS moves at real speed.
 - **Resilience.** No-WebGL and no-JavaScript visitors get an explanation instead of a blank page. The black hole pauses in background tabs, recovers from GPU context loss, and renders a still frame when reduced motion is requested.
 
 ## Design system
