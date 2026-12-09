@@ -38,7 +38,7 @@ async def main():
         print('Homepage at representative widths')
         for w, h in WIDTHS:
             c, p = await open_page(b, w, h); await booted(p); await p.wait_for_timeout(1500)
-            check(await p.inner_text('#introTitle') == 'Orbitals', f'{w}px: heading reads Orbitals')
+            check((await p.inner_text('#intro h1')).strip() == 'Orbitals', f'{w}px: heading reads Orbitals')
             check(not await p.evaluate('document.documentElement.scrollWidth > innerWidth'), f'{w}px: no horizontal overflow')
             box = await p.locator('#enterGlobe').bounding_box()
             check(box and box['height'] >= 44, f'{w}px: primary button is at least 44px tall')
