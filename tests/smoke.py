@@ -59,6 +59,8 @@ async def main():
         check(await p.locator('#tourTip [data-a=skip]').is_visible(), 'tour has a Skip button')
         await p.keyboard.press('Escape'); await p.wait_for_timeout(200)
         check(not await p.evaluate("document.body.classList.contains('touring')"), 'Escape skips the tour')
+        await p.focus('#eList .row'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.wait_for_timeout(500)
+        check(await p.evaluate("document.activeElement.matches('#eList .row.sel[aria-current=true]')"), 'keyboard: arrow + Enter picks a launch and keeps focus on it')
         theme = await p.evaluate('document.documentElement.dataset.theme')
         await p.click('#themeBtn')
         check(await p.evaluate('document.documentElement.dataset.theme') != theme, 'theme button switches theme')

@@ -133,7 +133,7 @@ VIEWS.sats = (()=>{
     L.innerHTML=blocks.map(([k,t])=>`<h4>${t}</h4>`+CONSTELLATIONS.filter(c=>c.kind===k).map(c=>{ const g=groups[c.id];
       return `<div class="row ${selected===c.id?'sel':''}" data-id="${c.id}"><span style="width:12px;height:12px;margin-top:3px;flex-shrink:0;background:#${c.color.toString(16).padStart(6,'0')};border:1px solid rgba(0,0,0,.4);opacity:${g.on?1:.25}"></span>
         <div class="main"><div class="t2">${c.name}</div><div class="t3">${c.owner}</div></div>
-        <div style="text-align:right"><div class="num" style="font-weight:700;font-size:14px">${c.count}</div><button class="tg ${g.on?'on':''}" data-t="${c.id}" style="margin-top:4px;padding:2px 7px;font-size:11px">${g.on?'Shown':'Hidden'}</button></div></div>`; }).join('')).join(''); }
+        <div style="text-align:right"><div class="num" style="font-weight:700;font-size:14px">${c.count}</div><button class="tg ${g.on?'on':''}" data-t="${c.id}" aria-pressed="${g.on}" style="margin-top:4px;padding:2px 7px;font-size:11px"><span class="sr-only">${c.name} on globe: </span>${g.on?'Shown':'Hidden'}</button></div></div>`; }).join('')).join(''); }
   L.addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t){ e.stopPropagation(); const g=groups[t.dataset.t]; g.on=!g.on; g.pts.visible=g.on; renderList(); return; }
     const r=e.target.closest('.row'); if(r) pick(r.dataset.id); });
   function pick(id){ selected = selected===id? null : id; renderList();

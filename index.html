@@ -14,6 +14,7 @@
 <meta property="og:url" content="https://orbitals-app.vercel.app/"><meta property="og:image" content="https://orbitals-app.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Orbitals: a ray-traced black hole beside the words Beyond Earth. Within reach.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Orbitals — Beyond Earth. Within reach."><meta name="twitter:description" content="Live rocket launches, the ISS in real time and interactive 3D spaceflight."><meta name="twitter:image" content="https://orbitals-app.vercel.app/og.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Orbitals", "alternateName": "Orbitals: live rocket launches and ISS tracker", "url": "https://orbitals-app.vercel.app/", "description": "Live rocket launches from every pad on Earth, the International Space Station tracked in real time, satellite constellations, a 3D launch simulator, the Moon and the solar system.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (runs in a web browser with WebGL)", "browserRequirements": "Requires JavaScript and WebGL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://orbitals-app.vercel.app/og.jpg", "inLanguage": "en", "creator": {"@type": "Person", "name": "Jashwanth Reddy Sude", "url": "https://github.com/Jhabzzz"}, "accessibilityFeature": ["highContrastDisplay", "displayTransformability", "structuralNavigation"], "accessibilityControl": ["fullKeyboardControl", "fullMouseControl", "fullTouchControl"]}</script>
 <link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -326,8 +327,8 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 </head>
 <body>
 <noscript><div id="nogl"><h1>Orbitals</h1><p>Orbitals needs JavaScript to run its live data and 3D views. Please enable it and reload.</p></div></noscript>
-<canvas id="gl"></canvas>
-<div id="labels"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
 <div id="intro" role="dialog" aria-label="Welcome to Orbitals">
   <div id="bhHost"></div>
   <button id="introTheme"></button>
@@ -353,12 +354,13 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
     <button data-v="learn">How it works</button>
   </nav>
   <button id="tourBtn" title="Show the guided tour" aria-label="Guided tour"><span class="tl">Tour</span></button>
-  <button id="themeBtn" aria-pressed="false"></button>
+  <button id="themeBtn"></button>
   <div class="src"><span id="src" class="lamp amber"><span id="srcText">Loading</span></span></div>
 </header>
 
 <!-- LAUNCHES -->
-<section class="view act" id="v-earth">
+<main id="views">
+<section class="view act" id="v-earth" aria-labelledby="h-earth"><h2 class="sr-only" id="h-earth">Launches</h2>
   <aside class="left panel scroll">
     <div class="sec" id="eNext"></div>
     <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
@@ -372,28 +374,28 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
       <input id="eQ" class="search" placeholder="Search rocket, company, country or site" aria-label="Search launches">
       <div class="legend"><span class="lamp amber">Upcoming</span><span class="lamp blue">Flown</span><span class="lamp violet">Milestone</span><span id="eCount" class="lbl"></span></div>
     </div>
-    <div id="eList" class="scroll rows" style="flex:1"></div>
+    <div id="eList" class="scroll rows" role="group" aria-label="Launches" style="flex:1"></div>
   </aside>
   <div id="eCoord" aria-live="off"></div>
   <div id="eCard" class="drawer panel"></div>
 </section>
 
 <!-- SATELLITES -->
-<section class="view" id="v-sats">
+<section class="view" id="v-sats" aria-labelledby="h-sats"><h2 class="sr-only" id="h-sats">Satellites and the ISS</h2>
   <aside class="left panel scroll" id="issPanel"></aside>
   <aside class="right panel">
     <div class="sec" id="commSec"><h3>Signal paths</h3><p class="note" style="margin-top:2px">Watch data move through space.</p>
       <div class="switches"><div style="display:flex;gap:4px"><button data-cm="starlink" style="flex:1">Internet over Starlink lasers</button><select id="cmPair" aria-label="Route" class="search" style="width:auto;padding:4px"></select></div>
       <button data-cm="iss">ISS calling Mission Control</button><button data-cm="geo">Satellite TV broadcast</button></div></div>
     <div class="sec"><h3>Who owns the sky</h3><p class="note" style="margin-top:4px">Big constellations in low Earth orbit. Switch them on and off, or pick one for details.</p></div>
-    <div id="satList" class="scroll rows" style="flex:1"></div>
+    <div id="satList" class="scroll rows" role="group" aria-label="Satellite constellations" style="flex:1"></div>
     <div class="sec"><p class="note" style="margin-top:0" id="satSrcNote">Saved counts: J. McDowell’s satellite catalog (Oct 26 2026), Orbital Radar (Nov 2026), company announcements. Dots are drawn at each constellation’s real altitudes and inclinations; Starlink shows 1 dot per 4 satellites.</p></div>
   </aside>
   <div id="satCard" class="drawer panel"></div>
 </section>
 
 <!-- LAUNCH SIM -->
-<section class="view" id="v-launch">
+<section class="view" id="v-launch" aria-labelledby="h-launch"><h2 class="sr-only" id="h-launch">Launch view</h2>
   <aside class="left panel scroll" id="lHud">
     <div class="sec">
       <div class="lbl">Mission clock</div>
@@ -443,35 +445,36 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 </section>
 
 <!-- HANGAR -->
-<section class="view" id="v-hangar">
-  <aside class="left panel"><div class="sec"><h3>Rocket hangar</h3><p class="note" style="margin-top:2px">Heights are to scale with each other.</p></div><div class="scroll rows" id="hRows" style="flex:1"></div></aside>
+<section class="view" id="v-hangar" aria-labelledby="h-hangar"><h2 class="sr-only" id="h-hangar">Rocket hangar</h2>
+  <aside class="left panel"><div class="sec"><h3>Rocket hangar</h3><p class="note" style="margin-top:2px">Heights are to scale with each other.</p></div><div class="scroll rows" id="hRows" role="group" aria-label="Rockets" style="flex:1"></div></aside>
   <aside class="right panel scroll" id="hSpec"></aside>
   <div id="hCtl" class="panel"><button id="hParts" class="on">Part labels</button><button id="hXray">See inside</button><button id="hExplode">Separate the stages</button><button id="hLineup">Line them all up</button><button id="hFly" class="go">Launch it</button></div>
 </section>
 
 <!-- MOON -->
-<section class="view" id="v-moon">
+<section class="view" id="v-moon" aria-labelledby="h-moon"><h2 class="sr-only" id="h-moon">The Moon</h2>
   <aside class="left panel scroll" id="mFacts">
     <div class="sec"><h3>Twelve people have walked on the Moon</h3>
       <p style="margin-top:8px;font-size:12.5px">All of them on Apollo 11 to 17, between 1969 and 1972. Nobody went back for 54 years, until Artemis II flew four astronauts around the Moon in April 2026: 695,081 miles in 9 days, 1 hour and 32 minutes.</p>
       <p style="margin-top:8px;font-size:12.5px">Artemis III (late 2027) will practise docking with the new landers in Earth orbit. The first Artemis landing is now Artemis IV, planned for 2028.</p></div>
     <div class="sec"><div class="legend" style="margin-top:0;flex-direction:column;gap:6px"><span class="lamp amber">Crewed landing</span><span class="lamp blue">Robotic lander</span><span class="lamp red">Upcoming target</span></div></div>
   </aside>
-  <aside class="right panel"><div class="sec"><h3>Soft landings</h3><p class="note" style="margin-top:2px">Pick one to fly there. Far-side sites sit behind the Moon.</p></div><div class="scroll rows" id="mList" style="flex:1"></div></aside>
+  <aside class="right panel"><div class="sec"><h3>Soft landings</h3><p class="note" style="margin-top:2px">Pick one to fly there. Far-side sites sit behind the Moon.</p></div><div class="scroll rows" id="mList" role="group" aria-label="Landing sites" style="flex:1"></div></aside>
   <div id="mCard" class="drawer panel"></div>
 </section>
 
 <!-- SOLAR -->
-<section class="view" id="v-solar">
+<section class="view" id="v-solar" aria-labelledby="h-solar"><h2 class="sr-only" id="h-solar">Solar system</h2>
   <aside class="left panel scroll" id="sOdo">
     <div class="sec"><div class="lbl">Voyager 1, distance from Earth</div>
       <div class="readout small" id="sV1">—</div><div class="lbl" style="margin-top:4px" id="sV1b"></div>
       <p style="margin-top:8px;font-size:12.5px">Launched in 1977. On November 18, 2026 it became the first spacecraft one light-day from Earth, so a radio signal now takes over 24 hours each way.</p>
       <p class="note">Distances use a square-root scale so the outer planets fit on screen. Positions are approximate.</p></div>
   </aside>
-  <aside class="right panel"><div class="sec"><h3>Planets and spacecraft</h3></div><div class="scroll rows" id="sList" style="flex:1"></div></aside>
+  <aside class="right panel"><div class="sec"><h3>Planets and spacecraft</h3></div><div class="scroll rows" id="sList" role="group" aria-label="Planets and spacecraft" style="flex:1"></div></aside>
   <div id="sCard" class="drawer panel"></div>
 </section>
+</main>
 
 <!-- LEARN -->
 <div id="learn"><div id="learnBg"></div><div class="box panel scroll">
@@ -2986,7 +2989,7 @@ VIEWS.sats = (()=>{
     L.innerHTML=blocks.map(([k,t])=>`<h4>${t}</h4>`+CONSTELLATIONS.filter(c=>c.kind===k).map(c=>{ const g=groups[c.id];
       return `<div class="row ${selected===c.id?'sel':''}" data-id="${c.id}"><span style="width:12px;height:12px;margin-top:3px;flex-shrink:0;background:#${c.color.toString(16).padStart(6,'0')};border:1px solid rgba(0,0,0,.4);opacity:${g.on?1:.25}"></span>
         <div class="main"><div class="t2">${c.name}</div><div class="t3">${c.owner}</div></div>
-        <div style="text-align:right"><div class="num" style="font-weight:700;font-size:14px">${c.count}</div><button class="tg ${g.on?'on':''}" data-t="${c.id}" style="margin-top:4px;padding:2px 7px;font-size:11px">${g.on?'Shown':'Hidden'}</button></div></div>`; }).join('')).join(''); }
+        <div style="text-align:right"><div class="num" style="font-weight:700;font-size:14px">${c.count}</div><button class="tg ${g.on?'on':''}" data-t="${c.id}" aria-pressed="${g.on}" style="margin-top:4px;padding:2px 7px;font-size:11px"><span class="sr-only">${c.name} on globe: </span>${g.on?'Shown':'Hidden'}</button></div></div>`; }).join('')).join(''); }
   L.addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t){ e.stopPropagation(); const g=groups[t.dataset.t]; g.on=!g.on; g.pts.visible=g.on; renderList(); return; }
     const r=e.target.closest('.row'); if(r) pick(r.dataset.id); });
   function pick(id){ selected = selected===id? null : id; renderList();
@@ -3161,7 +3164,7 @@ let THEME='light';
 function setTheme(t,save){ THEME=t; document.documentElement.dataset.theme=t;
   ['earth','sats','hangar','moon','solar'].forEach(k=>{ const s=VIEWS[k]&&VIEWS[k].scene; if(s&&s.background) s.background.setHex(THEME_SKY[t]); });
   const dark=t==='dark', label=dark? ICON_SUN+'Light theme' : ICON_MOON+'Dark theme';
-  [$('themeBtn'),$('introTheme')].filter(Boolean).forEach(b=>{ b.innerHTML=b.id==='introTheme'?(dark?ICON_SUN:ICON_MOON):label; b.setAttribute('aria-pressed',String(dark)); b.title=dark?'Switch to the light theme':'Switch to the dark theme'; b.setAttribute('aria-label',b.title); });
+  [$('themeBtn'),$('introTheme')].filter(Boolean).forEach(b=>{ b.innerHTML=b.id==='introTheme'?(dark?ICON_SUN:ICON_MOON):label; b.title=dark?'Switch to the light theme':'Switch to the dark theme'; b.setAttribute('aria-label',b.title); });
   if(save){ try{ localStorage.setItem('orbitals-theme',t); }catch(e){} } }
 (()=>{ let t=null; try{ t=localStorage.getItem('orbitals-theme')||localStorage.getItem('atlas-theme'); }catch(e){}
   if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -3268,6 +3271,40 @@ const TOUR=(()=>{
   return { start, end, firstVisit(){ setTimeout(welcome,700); }, get open(){ return open||popOpen; } };
 })();
 $('tourBtn').onclick=()=>TOUR.start();
+
+// ================= KEYBOARD + SCREEN READER ACCESS FOR LIST ROWS =================
+// Rows in the side lists (launches, satellites, rockets, Moon sites, planets) are drawn as
+// clickable <div>s. This makes every row a focusable button: Tab reaches it, Enter or Space
+// picks it, and the selected row is announced as the current one. Lists re-render with
+// innerHTML, so a MutationObserver re-applies this, and focus returns to the picked row.
+(()=>{
+  const LISTS=['eList','satList','hRows','mList','sList'].map(id=>$(id)).filter(Boolean);
+  function sync(list){
+    list.querySelectorAll('.row').forEach(r=>{
+      if(!r.hasAttribute('tabindex')){ r.tabIndex=0; if(!r.querySelector('button')) r.setAttribute('role','button'); }   // a row holding its own button stays a plain focusable row
+      const on=r.classList.contains('sel');
+      if(on) r.setAttribute('aria-current','true'); else r.removeAttribute('aria-current');
+    });
+  }
+  const keyOf=r=>JSON.stringify(Object.assign({},r.dataset));
+  LISTS.forEach(list=>{
+    sync(list);
+    new MutationObserver(()=>sync(list)).observe(list,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    list.addEventListener('keydown',e=>{
+      const r=e.target.closest&&e.target.closest('.row');
+      if(!r||r!==e.target) return;
+      if(e.key==='Enter'||e.key===' '){
+        e.preventDefault(); const k=keyOf(r); r.click();
+        // the list may have been rebuilt by the click: put focus back on the same row
+        requestAnimationFrame(()=>{ if(list.contains(document.activeElement)) return;
+          const again=[...list.querySelectorAll('.row')].find(x=>keyOf(x)===k); if(again) again.focus({preventScroll:true}); });
+      } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        const rows=[...list.querySelectorAll('.row')], i=rows.indexOf(r), n=rows[i+(e.key==='ArrowDown'?1:-1)];
+        if(n){ e.preventDefault(); n.focus(); }
+      }
+    });
+  });
+})();
 
 // ================= BOOT =================
 function renderIntroStatus(){ const st=$('introStatus'); if(!st) return;

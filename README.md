@@ -57,6 +57,7 @@ Limits, stated plainly: the black hole does not spin (no Kerr frame dragging); t
 - **Fonts.** Self-hosted WOFF2 (no third-party font requests). B612, designed for Airbus cockpit displays, for the interface and data; Instrument Serif for display type.
 - **Guided tour.** A first-visit walkthrough spotlights each part of the Launches screen, with Skip, Back/Next, arrow keys and Escape; steps that aren't on screen are skipped on phones.
 - **Honest motion.** Globe satellites follow their real Kepler periods, sped up 60× and labelled, measured against the rotating Earth so geostationary ones hold still. The ISS moves at real speed.
+- **Accessibility.** Every list row (launches, satellites, rockets, Moon sites, planets) is a keyboard button: Tab to reach it, arrow keys to move, Enter or Space to pick, with the selection announced to screen readers. Views are labelled landmarks with their own headings, and the 3D canvas and its floating labels are hidden from screen readers because the lists carry the same content. axe-core reports zero WCAG 2.1 AA violations on every view in both themes.
 - **Resilience.** No-WebGL and no-JavaScript visitors get an explanation instead of a blank page. The black hole pauses in background tabs, recovers from GPU context loss, and renders a still frame when reduced motion is requested.
 
 ## Design system
