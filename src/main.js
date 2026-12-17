@@ -1,6 +1,6 @@
 // ================= BOOT =================
 function renderIntroStatus(){ const st=$('introStatus'); if(!st) return;
-  const fresh=LIVE.launches&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
+  const fresh=LIVE.launches&&!LIVE.mirror&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
   st.className='lamp fade '+(fresh?'go':'amber');
   if(fresh){ st.textContent='Live orbital data'; return; }
   if(LIVE.launches){ st.textContent='Orbital data from '+ago(LIVE.launches); return; }   // honest when the newest data is old

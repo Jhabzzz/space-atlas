@@ -469,7 +469,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
     <div class="sec"><div class="lbl">Voyager 1, distance from Earth</div>
       <div class="readout small" id="sV1">—</div><div class="lbl" style="margin-top:4px" id="sV1b"></div>
       <p style="margin-top:8px;font-size:12.5px">Launched in 1977. On November 18, 2026 it became the first spacecraft one light-day from Earth, so a radio signal now takes over 24 hours each way.</p>
-      <p class="note">Distances use a square-root scale so the outer planets fit on screen. Positions are approximate.</p></div>
+      <p class="note">Planet positions are computed for right now (VSOP87). Spacecraft positions come from NASA JPL Horizons. Distances use a square-root scale so the outer planets fit on screen.</p></div>
   </aside>
   <aside class="right panel"><div class="sec"><h3>Planets and spacecraft</h3></div><div class="scroll rows" id="sList" role="group" aria-label="Planets and spacecraft" style="flex:1"></div></aside>
   <div id="sCard" class="drawer panel"></div>
@@ -493,6 +493,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
 __JS__

@@ -21,7 +21,7 @@ Orbitals is an interactive 3D view of humanity's presence in space, running enti
 | Satellites | ISS position, ground track, visibility circle and crew; constellation counts; how signals travel | ISS position: real, propagated with SGP4 from live orbital elements. Counts: live from CelesTrak. Individual dots: real altitudes and inclinations, illustrative spacing |
 | Launch view | A rocket's ascent from the cockpit, with telemetry and engine sound | Simulated profile, labelled as such |
 | Rockets | 3D models of real launch vehicles with an X-ray of tanks and engines | Dimensions from published specs; geometry simplified |
-| Moon / Solar system | Landing sites, planets and active spacecraft | Planet positions approximate (circular orbits from mean orbital elements); spacecraft positions approximate, labelled as such |
+| Moon / Solar system | Landing sites, planets and active spacecraft | Planet positions: real, computed for the current moment with astronomy-engine (VSOP87, about 1 arcminute). Spacecraft positions and distances: live from NASA JPL Horizons |
 
 ## How it works
 
@@ -33,7 +33,8 @@ Browser (one HTML file, plain JS + three.js r128)
  └─ fetches /api/*  ──►  Vercel serverless functions (Node)
                           ├─ /api/launches → Launch Library 2 (mirror as fallback)
                           ├─ /api/iss      → CelesTrak TLE + Launch Library 2 crew
-                          └─ /api/sats     → CelesTrak constellation groups
+                          ├─ /api/sats     → CelesTrak constellation groups
+                          └─ /api/craft    → NASA JPL Horizons spacecraft ephemerides
 ```
 
 ### The black hole
@@ -44,7 +45,7 @@ Limits, stated plainly: the black hole does not spin (no Kerr frame dragging); t
 
 ### Data integrity
 
-- The status lamp says "Live" only when the launch data is under an hour old; otherwise it shows the data's real age.
+- The status lamp says "Live" only when the launch data is under an hour old and came from the main Launch Library 2 API; data from the backup mirror (which can lag) is labelled as such.
 - Every feed falls back gracefully: the main source, then a mirror, then the last good copy cached at the edge (up to a day), then a snapshot built into the page, which is labelled with the time it was saved.
 - Launches that have already flown are moved out of "upcoming" even when the source hasn't updated yet.
 - Failures are never cached, so one bad response can't overwrite good data.

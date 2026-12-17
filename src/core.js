@@ -89,19 +89,19 @@ async function getJSON(url,ms=8000){ const ctl=new AbortController(); const tm=s
 const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
 const LIVE_SITE='https://orbitals-app.vercel.app';
 async function loadData(){ let got=null;
-  try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt}; }catch(e){}
+  try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt,mirror:!!j.mirror}; }catch(e){}
   if(!got){ try{ const [u,p]=await Promise.all([tryFetch(API_UP),tryFetch(API_PAST)]); got={up:u,past:p,at:new Date().toISOString()}; }catch(e){} }
   if(got){ // a launch that has already flown can linger in the source's "upcoming" list for a few hours: show it under Recent
     const done=l=>/^(Success|Failure|Partial Failure)$/i.test(l.status)||/^(Success|Failure|Partial)/i.test(l.status||'');
     const flown=got.up.filter(done), seen=new Set(got.past.map(l=>l.mission+l.net));
     got.up=got.up.filter(l=>!done(l)); got.past=flown.filter(l=>!seen.has(l.mission+l.net)).concat(got.past).sort((a,b)=>Date.parse(b.net)-Date.parse(a.net));
-    DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; }
+    DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; LIVE.mirror=!!got.mirror; }
   else if(!LIVE.launches){ DATA.up=UPCOMING; DATA.past=PAST; }
   DATA.up.forEach(l=>l.kind='up'); DATA.past.forEach(l=>l.kind='past'); renderSource(); }
 function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : m<48*60? Math.round(m/60)+' h ago' : Math.round(m/1440)+' days ago'; }
-function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
+function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&!LIVE.mirror&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
   s.className='lamp '+(fresh?'go':'amber');
-  $('srcText').textContent = fresh? 'Live, updated '+ago(LIVE.launches) : got? 'Data from '+ago(LIVE.launches)+', refreshing' : 'Saved data from '+new Date(SNAPSHOT_DATE).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', retrying';
+  $('srcText').textContent = fresh? 'Live, updated '+ago(LIVE.launches) : got&&LIVE.mirror? 'Backup source (may lag), retrying main' : got? 'Data from '+ago(LIVE.launches)+', refreshing' : 'Saved data from '+new Date(SNAPSHOT_DATE).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', retrying';
   s.title = fresh? 'Launch data from The Space Devs Launch Library 2, refreshed every 10 minutes.' : got? 'The newest launch data available is more than an hour old.' : 'Live data could not be reached from here, so this shows launch data saved on '+new Date(SNAPSHOT_DATE).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'; }
 
 // --------- view switching ---------
