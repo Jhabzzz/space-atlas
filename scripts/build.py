@@ -28,6 +28,12 @@ parts = ['const LAND=' + rd('data', 'land.json') + ';', rd('src', 'js', 'safe.js
          rd('src', 'js', 'geo.js'), rd('src', 'js', 'shim.js'), rd('src', 'components', 'blackhole.js'), rd('src', 'components', 'shader.js')]
 parts += [rd('src', 'js', f) for f in APP if f != 'safe.js']
 js = '\n'.join(parts) + '\n'
+# The satellite worker is its own file (it runs in a Web Worker), named by its content hash.
+wsrc = rd('src', 'workers', 'satworker.js'); wh = hashlib.sha256(wsrc.encode()).hexdigest()[:10]
+os.makedirs(os.path.join(ROOT, 'public', 'js'), exist_ok=True)
+for old in glob.glob(os.path.join(ROOT, 'public', 'js', 'satworker.*.js')): os.remove(old)
+open(os.path.join(ROOT, 'public', 'js', f'satworker.{wh}.js'), 'w', encoding='utf-8').write(wsrc)
+js = js.replace('__SATWORKER__', f'/js/satworker.{wh}.js')
 
 # Minify with terser (pinned version) to roughly halve the download. Global names are kept, so nothing
 # that refers to them breaks. If terser can't run (no Node.js), the readable version is shipped instead.

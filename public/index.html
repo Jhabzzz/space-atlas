@@ -18,7 +18,7 @@
 <link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Start downloading the big scripts right away, in parallel with the page -->
 <link rel="preload" href="/vendor/three-r128.min.js" as="script">
-<link rel="preload" href="/js/app.efb466be97.js" as="script">
+<link rel="preload" href="/js/app.fb1df90725.js" as="script">
 <style>
 /* Inter and Space Grotesk are self-hosted (latin subset, SIL Open Font License) so no third-party request blocks the first paint */
 @font-face{font-family:'Inter';src:url(/fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -133,6 +133,26 @@ input.search{width:100%;font:inherit;font-size:13px;padding:7px 9px;background:v
 .meta.mono{font-family:'B612 Mono',monospace}
 .tag{position:absolute;transform:translate(-50%,-140%);font-size:11px;white-space:nowrap;color:var(--scene-text);text-shadow:0 0 3px #0a1626,0 0 3px #0a1626,0 1px 2px #000;pointer-events:auto;cursor:pointer}
 .tag.small{font-size:10.5px;color:#c4d2e2}
+/* next-launch label on the globe */
+.tag.nextchip{transform:translate(-50%,-115%);display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 9px 6px;background:rgba(10,18,30,.86);border:1px solid #f2a516;border-radius:6px;text-shadow:none;color:#f4f1e8;font-size:12px;line-height:1.25}
+.tag.nextchip span,.tag.nextchip b{display:block}
+.tag.nextchip .k{font-size:10.5px;color:#f2a516}
+.tag.nextchip .cd{font-family:'B612 Mono',monospace;font-size:11.5px;color:#ffd58a}
+.tag.nextchip:focus-visible,.tag.nextchip:hover{background:rgba(20,32,50,.95)}
+/* legend: what the dots and pins mean */
+.legend{position:fixed;left:286px;bottom:16px;z-index:6;max-width:250px;padding:9px 12px 10px;background:rgba(10,18,30,.8);border:1px solid rgba(160,185,215,.22);border-radius:6px;color:#dbe6f3;font-size:11.5px;line-height:1.5}
+.legend ul{list-style:none;margin:0;padding:0}
+.legend li{display:flex;align-items:center;gap:7px}
+.legend li b{margin-left:auto;padding-left:10px;font-family:'B612 Mono',monospace;font-weight:400;color:#9fb4cf}
+.legend li.dim{color:#9fb4cf;font-style:italic}
+.legend i{width:7px;height:7px;border-radius:50%;background:var(--c);flex-shrink:0}
+.legend i.pin{width:10px;height:10px;border:2px solid rgba(6,12,22,.9);box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.legend p{margin:6px 0 0;color:#9fb4cf;font-size:10.5px;line-height:1.4}
+.view:not(.act) .legend{display:none}
+.intro-hint p{margin:0;font-size:13px;line-height:1.45}
+.intro-hint p.note{margin-top:5px}
+.tipl{display:flex;gap:8px;align-items:flex-start}.tipl img.thumb{width:44px;height:44px;margin:0}
+@media (max-width:760px){ .legend{left:8px;bottom:56px;max-width:200px;font-size:10.5px} }
 .tag.big{font-size:13px;font-weight:700}
 .tag.iss{font-size:13px;font-weight:700;color:#fff;background:var(--red);text-shadow:none;padding:2px 6px;transform:translate(10px,-50%)}
 .tag.part{transform:translate(12px,-50%);pointer-events:none;display:flex;align-items:center;gap:6px;font-size:11.5px}
@@ -386,21 +406,23 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <main id="views">
 <section class="view act" id="v-earth" aria-labelledby="h-earth"><h2 class="sr-only" id="h-earth">Launches</h2>
   <aside class="left panel scroll">
+    <div class="sec intro-hint"><p>A live map of rocket launches around the world. Amber pins are launches coming up, blue pins flew recently. The dots in orbit are real satellites, where they are right now.</p><p class="note">Drag to turn the globe, scroll to zoom, click a pin for details.</p></div>
     <div class="sec" id="eNext"></div>
     <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
     <div class="sec"><div class="lbl">Show on the globe</div>
-      <div class="switches"><button id="lySat" class="on">Satellite shells</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid" class="on">Latitude and longitude</button></div>
-      <p class="note" id="satSpeedNote">Satellites move at 60× real speed: a low-orbit lap takes about 95 seconds here instead of 95 minutes, and geostationary ones hold still over the equator, as they really do. The ISS marker is its real position, at real speed. Shell density is illustrative; the Satellites tab has the real counts.</p></div>
+      <div class="switches"><button id="lySat" class="on">Satellites, live</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid">Latitude and longitude</button></div>
+      <p class="note" id="satSpeedNote">Everything on this globe moves at real speed. Each satellite is computed from its latest orbital elements (CelesTrak), so a low-orbit satellite takes about 95 minutes to circle the Earth, just as it really does.</p></div>
   </aside>
   <aside class="right panel">
     <div class="sec">
       <div id="eSeg"><button data-f="up" class="on">Upcoming</button><button data-f="past">Recent</button><button data-f="hist">Milestones</button><button data-f="all">All</button></div>
       <input id="eQ" class="search" placeholder="Search rocket, company, country or site" aria-label="Search launches">
-      <div class="legend"><span class="lamp amber">Upcoming</span><span class="lamp blue">Flown</span><span class="lamp violet">Milestone</span><span id="eCount" class="lbl"></span></div>
+      <span id="eCount" class="lbl"></span>
     </div>
     <div id="eList" class="scroll rows" role="group" aria-label="Launches" style="flex:1"></div>
   </aside>
   <div id="eCoord" aria-live="off"></div>
+  <div id="eLegend" class="legend" aria-label="Map legend"></div>
   <div id="eCard" class="drawer panel"></div>
 </section>
 
@@ -523,7 +545,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <script src="/vendor/three-r128.min.js" defer></script>
 <script src="/vendor/three-r128-OrbitControls.js" defer></script>
 <script src="/vendor/satellite-5.0.0.min.js" defer></script>
-<script src="/js/app.efb466be97.js" defer></script>
+<script src="/js/app.fb1df90725.js" defer></script>
 <!-- only the solar system view needs this; it loads in the background -->
 <script src="/vendor/astronomy-engine-2.1.19.min.js" id="astroLib" async></script>
 </body>

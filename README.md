@@ -109,6 +109,10 @@ python3 tests/smoke.py http://127.0.0.1:8765/ --shots /tmp/shots
 
 The smoke suite checks the homepage at eight widths (1920 to 360 px) for overflow, touch-target size and script errors; keyboard entry; both homepage buttons; every view; theme switching; failed data feeds (the status must not claim "live"); reduced motion; and a browser without WebGL.
 
+## The live globe
+
+The Launches globe shows the Earth as it is right now: NASA Blue Marble by day, Black Marble city lights by night, with the day/night line computed from the Sun's real position. Every satellite dot is a real satellite, placed with SGP4 from CelesTrak's current elements (`/api/tle`) in a Web Worker (`src/workers/satworker.js`) once a second, so everything moves at real speed. Nothing on the globe is sped up.
+
 ## Speed
 
 - **Fast first paint:** fonts are self-hosted (no render-blocking third-party stylesheet), scripts download in parallel (`defer`, `preload`), and the astronomy library loads in the background.

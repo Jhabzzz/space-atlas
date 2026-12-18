@@ -67,7 +67,7 @@ VIEWS.sats = (()=>{
   { const m=new THREE.LineBasicMaterial({color:0x9fb6d4,transparent:true,opacity:.08});
     for(let lat=-60;lat<=60;lat+=30){ const pts=[]; for(let lon=-180;lon<=180;lon+=3) pts.push(ll2v(lat,lon,1.002)); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m)); } }
   // ---- constellations ----
-  const MU=398600.4418, RE=6371; let simTime=Date.now(), warp=30;
+  const MU=398600.4418, RE=6371; let simTime=Date.now(), warp=1;   // opens live; fast-forward is opt-in
   const groups={};
   const DOT_TEX=(()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.arc(16,16,14,0,6.283); x.fill(); return new THREE.CanvasTexture(c); })();
   CONSTELLATIONS.forEach(c=>{ const meta=[]; let made=0;
@@ -114,7 +114,7 @@ VIEWS.sats = (()=>{
       <div class="switches" style="margin-top:10px"><button id="issFollow">Follow the ISS</button><button id="issTrack" class="on">Ground track</button><button id="issVis" class="on">Who can see it</button></div>
       <p class="note" id="issVisNote"></p></div>
     <div class="sec"><div class="lbl">Clock</div><div class="readout small" id="satClock">—</div>
-      <div style="display:flex;gap:4px;margin-top:8px"><button data-sw="1">Live</button><button data-sw="30" class="on">30×</button><button data-sw="200">200×</button></div></div>
+      <div style="display:flex;gap:4px;margin-top:8px"><button data-sw="1" class="on">Live</button><button data-sw="30">30×</button><button data-sw="200">200×</button></div></div>
     <div class="sec" id="issCrew"></div>
     <div class="sec"><table class="kv">
       <tr><td>Crewed since</td><td>Nov 2, 2000, without a break</td></tr><tr><td>Size</td><td>109 m across, about a football field</td></tr>

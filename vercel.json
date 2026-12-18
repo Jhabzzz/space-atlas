@@ -10,6 +10,9 @@
     },
     "api/facts.js": {
       "maxDuration": 45
+    },
+    "api/tle.js": {
+      "maxDuration": 30
     }
   },
   "crons": [

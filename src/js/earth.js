@@ -4,19 +4,48 @@ VIEWS.earth = (()=>{
   const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.01,2000);
   camera.position.set(0,1,3.6);
   const controls=new THREE.OrbitControls(camera,renderer.domElement);
-  Object.assign(controls,{enableDamping:true,dampingFactor:.08,minDistance:1.15,maxDistance:16,enablePan:false,autoRotate:true,autoRotateSpeed:.3,enabled:false});
+  Object.assign(controls,{enableDamping:true,dampingFactor:.08,minDistance:1.15,maxDistance:16,enablePan:false,autoRotate:false,enabled:false});   // the globe holds still until you drag it
   const labels=new Labels(); scene.background=new THREE.Color(0x0f2238);
   scene.add(starField(1800,500,900,1.1));
   scene.add(new THREE.AmbientLight(0xffffff,.65)); const sun=new THREE.DirectionalLight(0xffffff,.8); sun.position.set(5,3,4); scene.add(sun);
   const R=1, globe=new THREE.Group(); scene.add(globe);
-  globe.add(new THREE.Mesh(new THREE.SphereGeometry(R*.995,64,64),new THREE.MeshBasicMaterial({color:0x0a1828})));
-  globe.add(atmosphere(R*1.13,[.3,.5,1],2.6,1.1));
-  { const n=LAND.length/2, a=new Float32Array(n*3); for(let i=0;i<n;i++){ const v=ll2v(LAND[i*2]/10,LAND[i*2+1]/10,R*1.001); a.set([v.x,v.y,v.z],i*3); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3));
-    globe.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x8fa9c9,size:.0105,transparent:true,opacity:.85}))); }
-  { const m=new THREE.LineBasicMaterial({color:0x5b7499,transparent:true,opacity:.22});
-    for(let lat=-60;lat<=60;lat+=30){ const pts=[]; for(let lon=-180;lon<=180;lon+=4) pts.push(ll2v(lat,lon,R*1.0005)); globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m)); }
-    for(let lon=-180;lon<180;lon+=30){ const pts=[]; for(let lat=-90;lat<=90;lat+=4) pts.push(ll2v(lat,lon,R*1.0005)); globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m)); } }
+  // ---- the Earth: NASA Blue Marble by day, NASA Black Marble city lights at night, lit by the real Sun right now ----
+  const texL=new THREE.TextureLoader(), tex=u=>{ const t=texL.load(u); t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); return t; };
+  const earthU={ day:{value:tex('/earth/day-512.jpg')}, night:{value:null}, water:{value:null}, hasNight:{value:0}, sun:{value:new THREE.Vector3(1,0,0)} };
+  // sharper textures replace the quick preview once they arrive
+  texL.load('/earth/day-2048.jpg',t=>{ t.anisotropy=earthU.day.value.anisotropy; earthU.day.value=t; });
+  texL.load('/earth/night-2048.jpg',t=>{ earthU.night.value=t; earthU.hasNight.value=1; });
+  texL.load('/earth/water-1024.jpg',t=>{ earthU.water.value=t; });
+  const earthMat=new THREE.ShaderMaterial({ uniforms:earthU,
+    vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv;varying vec3 vN;varying vec3 vW;void main(){vUv=uv;vN=normalize(normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader:`#include <logdepthbuf_pars_fragment>
+      uniform sampler2D day,night,water;uniform float hasNight;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vW;
+      void main(){
+        #include <logdepthbuf_fragment>
+        vec3 N=normalize(vN), V=normalize(cameraPosition-vW); float d=dot(N,sun);
+        float dayAmt=smoothstep(-.12,.18,d);                         // soft twilight band along the terminator
+        vec3 dc=texture2D(day,vUv).rgb; vec3 lit=dc*(.18+.95*max(d,0.));
+        float w=hasNight>0.? texture2D(water,vUv).r : 0.;            // glint of sunlight on the oceans
+        lit+=vec3(1.,.95,.85)*pow(max(dot(reflect(-sun,N),V),0.),28.)*w*.45*step(0.,d);
+        vec3 nc=hasNight>0.? texture2D(night,vUv).rgb*vec3(1.,.82,.55)*1.25 : vec3(0.);
+        vec3 col=mix(nc+dc*.035,lit,dayAmt);
+        float rim=pow(1.-max(dot(N,V),0.),3.);                       // thin blue haze at the edge, on the day side
+        col=mix(col,vec3(.45,.65,1.),rim*.55*smoothstep(-.2,.4,d));
+        gl_FragColor=vec4(col,1.);
+      }`});
+  globe.add(new THREE.Mesh(new THREE.SphereGeometry(R,96,96),earthMat));
+  globe.add(atmosphere(R*1.06,[.35,.58,1],3.2,1.25));
+  // where the Sun is overhead right now (accurate to a fraction of a degree, plenty for day and night)
+  function subsolar(date){ const n=(date-Date.UTC(2000,0,1,12))/864e5, rad=Math.PI/180;
+    const L=(280.46+.9856474*n)%360, g=(357.528+.9856003*n)%360*rad, lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad, eps=(23.439-4e-7*n)*rad;
+    const dec=Math.asin(Math.sin(eps)*Math.sin(lam)), ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam))/rad, gmst=(280.46061837+360.98564736629*n)%360;
+    let lon=ra-gmst; lon=((lon+540)%360)-180; return {lat:dec/rad,lon}; }
+  function updateSun(){ const s=subsolar(new Date()); earthU.sun.value.copy(ll2v(s.lat,s.lon,1).normalize()); }
+  updateSun();
+  const gridLines=new THREE.Group(); globe.add(gridLines); gridLines.visible=false;
+  { const m=new THREE.LineBasicMaterial({color:0xcfe0ff,transparent:true,opacity:.18});
+    for(let lat=-60;lat<=60;lat+=30){ const pts=[]; for(let lon=-180;lon<=180;lon+=4) pts.push(ll2v(lat,lon,R*1.0008)); gridLines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m)); }
+    for(let lon=-180;lon<180;lon+=30){ const pts=[]; for(let lat=-90;lat<=90;lat+=4) pts.push(ll2v(lat,lon,R*1.0008)); gridLines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m)); } }
 
   // ---- place names: countries (Natural Earth borders), oceans, and the latitude/longitude grid ----
   const geoLayer=new THREE.Group(), gridLayer=new THREE.Group(); globe.add(geoLayer); globe.add(gridLayer);
@@ -35,42 +64,52 @@ VIEWS.earth = (()=>{
     const lo0=Math.round((c.lon-15)/30)*30+15, la0=Math.max(-45,Math.min(45,Math.round((c.lat-15)/30)*30+15));
     latAnchors.forEach(a=>a.o.position.copy(ll2v(a.la,lo0,R*1.003))); lonAnchors.forEach(a=>a.o.position.copy(ll2v(la0,a.lo,R*1.003))); return c; }
 
-  // ---- satellite shells ----
-  // Real orbital speeds (Kepler), sped up SAT_SPEED times, measured against the rotating Earth:
-  // geostationary satellites hold still over the equator and low-orbit ones drift east, as in reality.
-  const MU_KM=398600.4418, OMEGA_E=7.2921159e-5;
-  const SAT_SPEED=matchMedia('(prefers-reduced-motion: reduce)').matches? 1 : 60;
-  const meanMotion=altKm=>Math.sqrt(MU_KM/Math.pow(6378.137+altKm,3));   // rad/s; orbit radius from the equatorial radius
-  const tmpM={inc:0,raan:0};
-  function groundOrbitPos(m,r,n,simT,out){ tmpM.inc=m.inc; tmpM.raan=m.raan+OMEGA_E*simT; return orbitPos(tmpM,r,m.ph-n*simT,out); }
+  // ---- satellites: every active satellite at its real position right now ----
+  // Orbital elements come from CelesTrak (/api/tle); a Web Worker runs SGP4 for all of them once a
+  // second, in real time. Colours: Starlink, other low orbit, navigation (GPS etc.), geostationary.
   const satLayer=new THREE.Group(); scene.add(satLayer);
-  function shell(n, altKm, incls, color, size, planes){ const r=R+altKm/6371; const pos=new Float32Array(n*3); const meta=[];
-    for(let i=0;i<n;i++){ const inc=incls[i%incls.length]*Math.PI/180; const pl=planes?(i%planes):Math.floor(Math.random()*72); const raan=pl/(planes||72)*Math.PI*2; meta.push({inc,raan,ph:Math.random()*Math.PI*2}); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-    const pts=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:.7,depthWrite:false}));
-    pts.userData={meta,r,n:meanMotion(altKm)}; satLayer.add(pts); return pts; }
-  const shells=[ shell(2600,550,[53,53,53,70,97.6],0xc9d8ea,.007), shell(60,20200,[55],0x8fe0a8,.03,6), shell(160,35786,[0],0xffc35a,.035,1) ];
-  const tmpV=new THREE.Vector3();
-  function orbitPos(m,r,ang,out){ const x=Math.cos(ang)*r, y=Math.sin(ang)*r; // in orbital plane
-    const ci=Math.cos(m.inc), si=Math.sin(m.inc), cr=Math.cos(m.raan), sr=Math.sin(m.raan);
-    const X=x, Y=y*ci, Z=y*si; out.set(X*cr-Y*sr, Z, X*sr+Y*cr); return out; }
+  const SAT_COL={S:[.82,.88,.98],L:[.55,.75,1],M:[.45,.9,.6],G:[1,.78,.35],O:[.85,.6,1]};
+  const satDot=(()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); const g=x.createRadialGradient(16,16,0,16,16,16); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.45,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); })();
+  let satPts=null, satWorker=null, satBusy=false, satLast=0, satState='idle';
+  const SAT_COUNTS={S:0,L:0,M:0,G:0,O:0};
+  async function loadSatellites(){ if(satState!=='idle') return; satState='loading'; renderLegend();
+    try{ const j=await getJSON('/api/tle',40000); if(!j||typeof j.tle!=='string'||typeof j.cls!=='string') throw 0;
+      const n=Math.min(j.cls.length, Math.floor(j.tle.split('\n').length/2));
+      const pos=new Float32Array(n*3), col=new Float32Array(n*3);
+      for(let i=0;i<n;i++){ const k=SAT_COL[j.cls[i]]?j.cls[i]:'O'; SAT_COUNTS[k]++; col.set(SAT_COL[k],i*3); }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      satPts=new THREE.Points(g,new THREE.PointsMaterial({size:4.2*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,map:satDot,transparent:true,opacity:.95,depthWrite:false,alphaTest:.05}));
+      satPts.frustumCulled=false; satLayer.add(satPts);
+      { const L=j.tle.split('\n'); for(let i=0;i+1<L.length;i+=2) if(L[i].slice(2,7).trim()==='48274'){ try{ tgRec=satellite.twoline2satrec(L[i],L[i+1]); }catch(e){} break; } }
+      satWorker=new Worker('__SATWORKER__');
+      satWorker.onmessage=e=>{ const m=e.data; if(m.type==='ready'){ satState='live'; renderLegend(); tickSats(true); }
+        else if(m.type==='pos'){ satBusy=false; const a=satPts.geometry.attributes.position; a.array.set(m.pos.subarray(0,a.array.length)); a.needsUpdate=true; } };
+      satWorker.onerror=()=>{ satState='error'; renderLegend(); };
+      satWorker.postMessage({type:'init',tle:j.tle});
+    }catch(e){ satState='error'; renderLegend(); } }
+  function tickSats(force){ if(!satWorker||satState!=='live'||satBusy||!satLayer.visible) return; const now=Date.now(); if(!force&&now-satLast<1000) return; satLast=now; satBusy=true; satWorker.postMessage({type:'tick',t:now}); }
+  // legend: what the colours mean, how many there are, and that it's live
+  function renderLegend(){ const el=$('eLegend'); if(!el) return; const f=v=>v.toLocaleString();
+    const sats = satState==='live'? `<li><i style="--c:#d1e0fa"></i>Starlink <b>${f(SAT_COUNTS.S)}</b></li><li><i style="--c:#8cbfff"></i>Other low-orbit satellites <b>${f(SAT_COUNTS.L)}</b></li><li><i style="--c:#73e69a"></i>Navigation (GPS, Galileo…) <b>${f(SAT_COUNTS.M)}</b></li><li><i style="--c:#ffc759"></i>Geostationary <b>${f(SAT_COUNTS.G)}</b></li>`
+      : satState==='loading'? '<li class="dim">Loading live satellites…</li>' : satState==='error'? '<li class="dim">Live satellites unavailable right now</li>' : '';
+    el.innerHTML=`<ul><li><i class="pin" style="--c:#f2a516"></i>Upcoming launch</li><li><i class="pin" style="--c:#3f7fd1"></i>Recent launch</li><li><i class="pin" style="--c:#9a6fd0"></i>Historic milestone</li><li><i style="--c:#ff5a46"></i>ISS and Tiangong, live</li>${sats}</ul>
+      <p>Everything moves in real time. Day and night are shown as they are right now.</p>`; }
   // ring labels
-  const ringAnchors=[['Low Earth orbit, where Starlink flies (~550 km)',R+550/6371],['GPS and other navigation satellites (20,200 km)',R+20200/6371],['Geostationary belt (35,786 km)',R+35786/6371]].map(([t,r])=>{ const o=new THREE.Object3D(); o.position.set(r*.72,r*.72*0,r*.69); satLayer.add(o); labels.add(t,o,{cls:'small'}); return o; });
   // stations
   const stations=new THREE.Group(); scene.add(stations);
-  const stn=[{n:'Tiangong (China)',inc:41.5,alt:390,raan:3.6,ph:2,c:0xffc35a}].map(s=>{
-    const m={inc:s.inc*Math.PI/180,raan:s.raan,ph:s.ph}; const r=R+s.alt/6371*3; // altitude exaggerated 3x so it’s visible
-    const pts=[]; for(let i=0;i<=128;i++) pts.push(orbitPos(m,r,i/128*Math.PI*2,new THREE.Vector3()));
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:s.c,transparent:true,opacity:.3})); stations.add(line);
-    const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:s.c,transparent:true,depthWrite:false})); spr.scale.set(.05,.05,1); stations.add(spr);
-    labels.add(s.n,spr,{cls:'small',hideBehind:true}); return {m,r,spr,line,n:meanMotion(s.alt)}; });  // speed from the true altitude
+  // Tiangong: real position from its orbital elements (CelesTrak), like the ISS
+  const tgSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(255,255,255,1)','rgba(255,195,90,.9)','rgba(255,170,60,0)'),transparent:true,depthWrite:false})); tgSpr.scale.set(.07,.07,1); tgSpr.visible=false; stations.add(tgSpr);
+  labels.add('Tiangong, live',tgSpr,{cls:'small',hideBehind:true});
+  let tgRec=null;   // set from the live satellite list (Tianhe core module, catalog 48274)
+  function tgUpdate(){ if(!tgRec) return; const pv=satellite.propagate(tgRec,new Date()); if(!pv||!pv.position) return;
+    const g=satellite.eciToGeodetic(pv.position,satellite.gstime(new Date())); tgSpr.position.copy(ll2v(g.latitude*180/Math.PI,satellite.degreesLong(g.longitude),R+g.height/6371)); tgSpr.visible=true; }
   // ISS: real position from its orbital elements (altitude exaggerated 3x on this globe)
   const issSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(255,255,255,1)','rgba(255,90,70,.9)','rgba(207,59,45,0)'),transparent:true,depthWrite:false})); issSpr.scale.set(.09,.09,1); stations.add(issSpr);
   const issLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xff5a46,transparent:true,opacity:.75})); stations.add(issLine);
   labels.add('ISS, live',issSpr,{cls:'iss',hideBehind:true,onClick:()=>show('sats','iss')});
   let issLineT=0;
-  function issUpdate(){ const s=issAt(new Date()); if(!s) return; issSpr.position.copy(ll2v(s.lat,s.lon,R+s.h/6371*3));
-    if(Date.now()-issLineT>60000){ issLineT=Date.now(); const pts=[]; for(let m=-47;m<=47;m+=1){ const q=issAt(new Date(Date.now()+m*6e4)); if(q) pts.push(ll2v(q.lat,q.lon,R+q.h/6371*3)); } issLine.geometry.dispose(); issLine.geometry=new THREE.BufferGeometry().setFromPoints(pts); } }
+  function issUpdate(){ const s=issAt(new Date()); if(!s) return; issSpr.position.copy(ll2v(s.lat,s.lon,R+s.h/6371));
+    if(Date.now()-issLineT>60000){ issLineT=Date.now(); const pts=[]; for(let m=-47;m<=47;m+=1){ const q=issAt(new Date(Date.now()+m*6e4)); if(q) pts.push(ll2v(q.lat,q.lon,R+q.h/6371)); } issLine.geometry.dispose(); issLine.geometry=new THREE.BufferGeometry().setFromPoints(pts); } }
 
   // ---- launch pads ----
   const padGroup=new THREE.Group(); globe.add(padGroup); const pickables=[]; let sites=[];
@@ -83,14 +122,27 @@ VIEWS.earth = (()=>{
     const map=new Map(); list.forEach(l=>{ const k=l.lat.toFixed(1)+','+l.lon.toFixed(1); if(!map.has(k)) map.set(k,{lat:l.lat,lon:l.lon,site:l.site,items:[]}); map.get(k).items.push(l); });
     sites=[...map.values()];
     sites.forEach(s=>{ const kinds=new Set(s.items.map(i=>i.kind)); const kind=kinds.has('up')?'up':kinds.has('past')?'past':'hist';
-      const p=ll2v(s.lat,s.lon,R*1.003), n=p.clone().normalize();
-      const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:COL[kind],transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-      const sc=.05+Math.min(s.items.length,10)*.007; spr.position.copy(p); spr.scale.set(sc,sc,1); spr.userData={site:s,base:sc}; padGroup.add(spr); pickables.push(spr);
-      const h=.04+Math.min(s.items.length,10)*.012; const beam=new THREE.Mesh(new THREE.CylinderGeometry(.0016,.0016,h,6),new THREE.MeshBasicMaterial({color:COL[kind],transparent:true,opacity:.8}));
-      beam.position.copy(n.clone().multiplyScalar(R+h/2)); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n); padGroup.add(beam);
-      const anchor=new THREE.Object3D(); anchor.position.copy(n.clone().multiplyScalar(R+h+.01)); padGroup.add(anchor);
-      if(s.items.length>=2||sites.length<14){ const short=s.site.split(',')[0].replace('Satellite Launch Center','').replace('Space Launch Site','').trim(); const it=labels.add(short,anchor,{cls:'small',hideBehind:true}); it.isPad=true; }
-    }); }
+      const p=ll2v(s.lat,s.lon,R*1.004);
+      // a crisp pin: coloured dot with a dark outline, readable on both day and night sides
+      const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:PIN_TEX,color:COL[kind],transparent:true,depthWrite:false,depthTest:true}));
+      const sc=.026+Math.min(s.items.length,8)*.0022; spr.position.copy(p); spr.scale.set(sc,sc,1); spr.userData={site:s,base:sc}; padGroup.add(spr); pickables.push(spr);
+      const anchor=new THREE.Object3D(); anchor.position.copy(p.clone().multiplyScalar(1.012)); padGroup.add(anchor);
+      if(s.items.length>=2||sites.length<14){ const short=s.site.split(',')[0].replace('Satellite Launch Center','').replace('Space Launch Site','').trim(); const it=labels.add(esc(short),anchor,{cls:'small',hideBehind:true}); it.isPad=true; }
+    });
+    placeNext(); }
+  // the next launch gets a slow radar ping and a label with its countdown, so first-time visitors see where to look
+  const PIN_TEX=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
+    x.beginPath(); x.arc(32,32,30,0,7); x.fillStyle='rgba(6,12,22,.85)'; x.fill(); x.beginPath(); x.arc(32,32,22,0,7); x.fillStyle='#fff'; x.fill(); return new THREE.CanvasTexture(c); })();
+  const RING_TEX=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.beginPath(); x.arc(64,64,58,0,7); x.lineWidth=6; x.strokeStyle='#fff'; x.stroke(); return new THREE.CanvasTexture(c); })();
+  const ping=new THREE.Sprite(new THREE.SpriteMaterial({map:RING_TEX,color:0xf2a516,transparent:true,depthWrite:false})); ping.visible=false;
+  const nextAnchor=new THREE.Object3D(); let nextItem=null, nextL=null;
+  function placeNext(){ if(!ping.parent) globe.add(ping); if(!nextAnchor.parent) globe.add(nextAnchor);
+    nextL=nextLaunch(); const same=l=>l===nextL||(l.id&&l.id===nextL.id)||(l.net===nextL.net&&l.mission===nextL.mission); const show=nextL&&(filter==='up'||filter==='all')&&list.some(same);
+    ping.visible=!!show; if(nextItem){ nextItem.el.remove(); labels.items=labels.items.filter(i=>i!==nextItem); nextItem=null; }
+    if(!show) return; const p=ll2v(nextL.lat,nextL.lon,R*1.004); ping.position.copy(p); nextAnchor.position.copy(p.clone().multiplyScalar(1.03));
+    nextItem=labels.add('',nextAnchor,{cls:'nextchip',hideBehind:true,prio:1e12,onClick:()=>select(nextL)}); updateNextChip(); }
+  function updateNextChip(){ if(!nextItem||!nextL) return; const ms=new Date(nextL.net)-Date.now();
+    nextItem.el.innerHTML=`<span class="k">${ms>0?'Next launch':'Launching now'}</span><b>${esc(nextL.mission)}</b><span class="cd">${ms>0?fmtCd(ms):'Liftoff window open'}</span>`; }
   function stat(l){ if(l.kind==='hist') return 'Milestone'; if(l.kind==='past') return l.status==='Failure'?'Failure':'Success';
     const dt=new Date(l.net)-Date.now(); if(l.status==='Success') return 'Success'; if(dt<=0&&dt>-15*6e4) return 'Launching'; if(dt<-15*6e4) return 'Past T-0'; return l.status; }
   const LAMP={Go:'go',TBC:'amber',TBD:'',Success:'blue',Failure:'red',Milestone:'violet',Launching:'live','Past T-0':''};
@@ -118,7 +170,7 @@ VIEWS.earth = (()=>{
   renderStats();
 
   let fly=null;
-  function flyTo(lat,lon,dist){ fly={from:camera.position.clone(),to:ll2v(lat,lon,1).normalize().multiplyScalar(dist),t:0}; controls.autoRotate=false; }
+  function flyTo(lat,lon,dist){ fly={from:camera.position.clone(),to:ll2v(lat,lon,1).normalize().multiplyScalar(dist),t:0}; }
   function headingFor(l){ return /PO|SSO/.test(l.orbit)?Math.PI: Math.abs(l.lat)>40?Math.PI/3: Math.PI/2; }
   function drawTraj(l){ trajLine.clear(); const up=ll2v(l.lat,l.lon,1).normalize(); const north=new THREE.Vector3(0,1,0).sub(up.clone().multiplyScalar(up.y)).normalize(); const east=new THREE.Vector3().crossVectors(north,up).normalize();
     const az=headingFor(l); const head=north.clone().multiplyScalar(Math.cos(az)).add(east.clone().multiplyScalar(Math.sin(az))).normalize();
@@ -134,46 +186,47 @@ VIEWS.earth = (()=>{
       ${photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission)}
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
       <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
-    $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); controls.autoRotate=true; renderList(); };
+    $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); renderList(); };
     $('eWatch').onclick=()=>show('launch',l); $('eInspect').onclick=()=>show('hangar',rocketKey(l.rocket)); }
 
   const ray=new THREE.Raycaster();
   renderer.domElement.addEventListener('mousemove',e=>{ if(current!=='earth') return; ray.setFromCamera(pointer(e),camera); const h=ray.intersectObjects(pickables)[0];
     if(h){ const s=h.object.userData.site; const pl=GEO.placeAt(s.lat,s.lon);
-      showTip(e,`<b>${s.site}</b><br>${fmtLL(s.lat,s.lon)}${pl.water?'':' · '+pl.name.replace(/^Coast of /,'')}<br><span style="color:var(--dim)">${s.items.length} launch${s.items.length>1?'es':''} in this view</span>`); renderer.domElement.style.cursor='pointer'; } else { hideTip(); renderer.domElement.style.cursor=''; }
+      const f=s.items[0], more=s.items.length-1;
+      showTip(e,`<div class="tipl">${photo(f.image,'','thumb')}<div><b>${esc(f.mission)}</b><br>${esc(f.rocket)}<br><span style="color:var(--dim)">${f.kind==='up'?'Launches '+when(f):f.kind==='past'?'Flew '+when(f):when(f)}</span></div></div><div style="margin-top:6px;color:var(--dim)">${esc(s.site.split(',')[0])}${more>0?` · ${more} more launch${more>1?'es':''} here`:''} · click for details</div>`); renderer.domElement.style.cursor='pointer'; } else { hideTip(); renderer.domElement.style.cursor=''; }
     const g=ray.intersectObject(globe.children[0])[0];
-    if(g){ const ll=v2ll(globe.worldToLocal(g.point.clone())); hoverLL=ll; const now=performance.now(); if(now-lastHover>60){ lastHover=now; setReadout('Pointer',ll.lat,ll.lon); } }
+    if(g){ const ll=v2ll(globe.worldToLocal(g.point.clone())); hoverLL=ll; const now=performance.now(); if(now-lastHover>60){ lastHover=now; setReadout('Under your cursor',ll.lat,ll.lon); } }
     else if(hoverLL){ hoverLL=null; geoAcc=1; } });
   renderer.domElement.addEventListener('mouseleave',()=>{ hoverLL=null; geoAcc=1; });
   let lastHover=0;
   renderer.domElement.addEventListener('click',e=>{ if(current!=='earth') return; ray.setFromCamera(pointer(e),camera); const h=ray.intersectObjects(pickables)[0];
     if(h){ const s=h.object.userData.site; select(s.items[0]); } });
   controls.addEventListener('start',()=>{ fly=null; });
-  $('lySat').onclick=e=>{ satLayer.visible=!satLayer.visible; e.target.classList.toggle('on',satLayer.visible); };
+  $('lySat').onclick=e=>{ satLayer.visible=!satLayer.visible; e.target.classList.toggle('on',satLayer.visible); if(satLayer.visible){ loadSatellites(); tickSats(true); } };
   $('lyStn').onclick=e=>{ stations.visible=!stations.visible; e.target.classList.toggle('on',stations.visible); };
   $('lyGeo').onclick=e=>{ geoLayer.visible=!geoLayer.visible; e.target.classList.toggle('on',geoLayer.visible); };
-  $('lyGrid').onclick=e=>{ gridLayer.visible=!gridLayer.visible; e.target.classList.toggle('on',gridLayer.visible); };
+  gridLayer.visible=false; $('lyGrid').onclick=e=>{ gridLayer.visible=!gridLayer.visible; gridLines.visible=gridLayer.visible; e.target.classList.toggle('on',gridLayer.visible); };
 
-  let acc=0,time=0,geoAcc=1,hoverLL=null;
+  let acc=0,time=0,geoAcc=1,hoverLL=null,sunAcc=0;
   const readout=$('eCoord');
   function setReadout(label,lat,lon){ if(!readout) return; const p=GEO.placeAt(lat,lon);
     readout.innerHTML=`<span class="k">${label}</span><span class="ll">${fmtLL(lat,lon)}</span><span class="pl ${p.water?'w':''}">${p.water?'Over the '+p.name:p.name}</span>`; }
   return { scene,camera,labels,
-    init(){ refresh(); renderNext(); }, reload(){ refresh(); renderNext(); }, renderStats,
-    show(){ controls.enabled=true; },
+    init(){ refresh(); renderNext(); renderLegend(); const n=nextLaunch(); if(n) camera.position.copy(ll2v(n.lat+12,n.lon,1).normalize().multiplyScalar(3.2)); }, reload(){ refresh(); renderNext(); }, renderStats,
+    show(){ controls.enabled=true; if(satState==='idle'&&satLayer.visible) setTimeout(loadSatellites,600); },
     hide(){ controls.enabled=false; labels.hide(); hideTip(); },
     update(dt){ time+=dt;
       if(fly){ fly.t=Math.min(fly.t+dt*1.1,1); const e=1-Math.pow(1-fly.t,3); const len=lerp(fly.from.length(),fly.to.length(),e); camera.position.copy(fly.from.clone().normalize().lerp(fly.to.clone().normalize(),e).normalize().multiplyScalar(len)); if(fly.t>=1) fly=null; }
-      const simT=time*SAT_SPEED;
-      if(satLayer.visible) shells.forEach(s=>{ const a=s.geometry.attributes.position.array, m=s.userData.meta; for(let i=0;i<m.length;i++){ groundOrbitPos(m[i],s.userData.r,s.userData.n,simT,tmpV); a[i*3]=tmpV.x; a[i*3+1]=tmpV.y; a[i*3+2]=tmpV.z; } s.geometry.attributes.position.needsUpdate=true; });
-      stn.forEach(s=>{ groundOrbitPos(s.m,s.r,s.n,simT,s.spr.position); s.line.rotation.y=-OMEGA_E*simT; });  // the orbit's plane turns with respect to the ground issUpdate();
-      pickables.forEach(s=>{ const k=s.userData.base*(1+.25*Math.sin(time*3+s.position.x*10)); s.scale.set(k,k,1); });
-      const d=camera.position.length(); ringAnchors.forEach((o,i)=>{ labels.items.find(it=>it.obj===o).visible = satLayer.visible && (i===0? d<5 : d>4); });
+      // live: satellites recomputed every second, ISS and Tiangong every frame, the Sun's position every 10 s
+      tickSats(); if(stations.visible){ issUpdate(); tgUpdate(); } sunAcc+=dt; if(sunAcc>10){ sunAcc=0; updateSun(); }
+      if(ping.visible){ const ph=(time%2.6)/2.6, k=.03+ph*.11; ping.scale.set(k,k,1); ping.material.opacity=.9*(1-ph); }
+      
+      const d=camera.position.length();
       labels.items.filter(i=>i.isPad).forEach(i=>i.visible=d<4.2);
       const maxD=[9,3.4,2.4,1.7]; geoItems.forEach(it=>it.visible=geoLayer.visible&&d<maxD[it.tier]);
       latAnchors.concat(lonAnchors).forEach(a=>a.it.visible=gridLayer.visible&&d<6);
-      const c=placeGrid(); geoAcc+=dt; if(geoAcc>.25){ geoAcc=0; if(!hoverLL) setReadout('View centre',c.lat,c.lon); }
+      const c=placeGrid(); geoAcc+=dt; if(geoAcc>.25){ geoAcc=0; if(!hoverLL) setReadout('Centre of the view',c.lat,c.lon); }
       controls.update();
-      acc+=dt; if(acc>1){ acc=0; document.querySelectorAll('#eList [data-cd]').forEach(el=>{ const l=list[+el.dataset.cd]; el.textContent=fmtCd(new Date(l.net)-Date.now()); }); const n=nextLaunch(), c=$('eNextCd'); if(n&&c) c.textContent=fmtCd(new Date(n.net)-Date.now()); }
+      acc+=dt; if(acc>1){ acc=0; document.querySelectorAll('#eList [data-cd]').forEach(el=>{ const l=list[+el.dataset.cd]; el.textContent=fmtCd(new Date(l.net)-Date.now()); }); const n=nextLaunch(), c=$('eNextCd'); if(n&&c) c.textContent=fmtCd(new Date(n.net)-Date.now()); if(n!==nextL) placeNext(); else updateNextChip(); }
     }, nextLaunch };
 })();
