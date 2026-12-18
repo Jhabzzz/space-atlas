@@ -11,6 +11,7 @@ function cleanText(v,max=600){ return String(v).replace(/[<>\u0000-\u0008\u000b\
 // A launch record from outside: strings cleaned, coordinates forced to numbers, country code letters only.
 function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   for(const k in l){ const v=l[k]; o[k]= typeof v==='string'? cleanText(v) : typeof v==='number'||typeof v==='boolean'? v : null; }
+  o.id=String(l.id||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
   o.lat=+l.lat; o.lon=+l.lon; o.cc=String(l.cc||'').replace(/[^A-Za-z]/g,'').slice(0,3);
   // nested records from the API: rebuilt field by field, never passed through as-is
   o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),
@@ -1593,6 +1594,10 @@ const LIVE={launches:null, iss:null, sats:null};
 async function getJSON(url,ms=8000){ const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),ms); try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(tm); } }
 const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
 const LIVE_SITE='https://orbitals-app.vercel.app';
+// Booster/landing and webcast details arrive separately (/api/boosters) and are merged by launch id.
+let BOOSTERS=null;
+function mergeBoosters(){ if(!BOOSTERS) return; [...DATA.up,...DATA.past].forEach(l=>{ const x=l.id&&BOOSTERS[l.id]; if(!x) return; const c=cleanLaunch({booster:x.booster,video:x.video}); l.booster=c.booster; l.video=c.video; }); }
+async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); VIEWS.launch&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
 async function loadData(){ let got=null;
   try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt,mirror:!!j.mirror}; }catch(e){}
   if(!got){ try{ const [u,p]=await Promise.all([tryFetch(API_UP),tryFetch(API_PAST)]); got={up:u,past:p,at:new Date().toISOString()}; }catch(e){} }
@@ -1603,6 +1608,7 @@ async function loadData(){ let got=null;
     DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; LIVE.mirror=!!got.mirror; }
   else if(!LIVE.launches){ DATA.up=UPCOMING; DATA.past=PAST; }
   DATA.up=DATA.up.map(cleanLaunch); DATA.past=DATA.past.map(cleanLaunch);   // see safe.js
+  mergeBoosters();
   DATA.up.forEach(l=>l.kind='up'); DATA.past.forEach(l=>l.kind='past'); renderSource(); }
 function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : m<48*60? Math.round(m/60)+' h ago' : Math.round(m/1440)+' days ago'; }
 function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&!LIVE.mirror&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;
@@ -2278,7 +2284,9 @@ VIEWS.launch = (()=>{
     profAcc+=dt; if(profAcc>.25){ profAcc=0; drawProfile(); }
     toastT-=dt; if(toastT<=0) $('lToast').style.opacity=0; bigT-=dt; if(bigT<=0) $('lBig').style.opacity=0;
   }
-  return { scene,camera,labels, _seek(s){ t=s; },
+  // booster/webcast details arrived after the view was set up: refresh the plan and panel if nothing has flown yet
+  function refreshInfo(){ if(!L||!rocket) return; const key=rocketKey(L.rocket); if(t<bT0){ setup(L); } else renderMode(L,ROCKETS[key]); }
+  return { scene,camera,labels, refreshInfo, _seek(s){ t=s; },
     show(l){ controls.enabled=camMode!=='cockpit'; LaunchAudio.unmute(); if(l){ setup(l); } else if(!rocket){ setup(VIEWS.earth.nextLaunch()||DATA.up[0]); } Cockpit.show(camMode==='cockpit'); },
     hide(){ controls.enabled=false; LaunchAudio.mute(); Cockpit.show(false); $('lToast').style.opacity=0; $('lBig').style.opacity=0; },
     update };
@@ -2963,7 +2971,7 @@ async function refreshAll(){ const had=!!LIVE.launches; await loadData(); if(LIV
   setTimeout(refreshAll, live? 10*60*1000 : retryMs); if(!live) retryMs=Math.min(retryMs*2,120000); else retryMs=15000; }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LIVE.launches&&Date.now()-Date.parse(LIVE.launches)>15*60*1000) loadData().then(()=>VIEWS.earth.reload&&VIEWS.earth.reload()); });
 (async()=>{
-  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts();
+  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts(); loadBoosters();
   setInterval(renderSource,60*1000);
   VIEWS.earth.init();
   show('earth');

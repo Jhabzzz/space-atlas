@@ -5,10 +5,11 @@ trim it, and let Vercel's CDN cache it so visitors never hit the sources directl
 
 | File | URL | Source | Cached |
 |---|---|---|---|
-| `launches.js` | `/api/launches` | Launch Library 2 (The Space Devs), mirror as backup | 10 min |
+| `launches.js` | `/api/launches` | Launch Library 2 (The Space Devs), mirror as backup | 15 min |
 | `iss.js` | `/api/iss` | CelesTrak (ISS orbit) + Launch Library 2 (crew) | 30 min |
 | `sats.js` | `/api/sats` | CelesTrak satellite counts | 6 h |
 | `craft.js` | `/api/craft` | NASA JPL Horizons (spacecraft positions) | 1 h |
+| `boosters.js` | `/api/boosters` | Launch Library 2 detailed records: booster serial, landing, webcast (nearest 30 launches) | 3 h |
 | `_lib/guard.js` | (not an endpoint) | Shared protection: GET only, no cache-busting query strings, safe headers | |
 
 Failures are never cached, so one bad answer can't replace good data.

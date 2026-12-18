@@ -88,6 +88,10 @@ const LIVE={launches:null, iss:null, sats:null};
 async function getJSON(url,ms=8000){ const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),ms); try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(tm); } }
 const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
 const LIVE_SITE='https://orbitals-app.vercel.app';
+// Booster/landing and webcast details arrive separately (/api/boosters) and are merged by launch id.
+let BOOSTERS=null;
+function mergeBoosters(){ if(!BOOSTERS) return; [...DATA.up,...DATA.past].forEach(l=>{ const x=l.id&&BOOSTERS[l.id]; if(!x) return; const c=cleanLaunch({booster:x.booster,video:x.video}); l.booster=c.booster; l.video=c.video; }); }
+async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); VIEWS.launch&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
 async function loadData(){ let got=null;
   try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt,mirror:!!j.mirror}; }catch(e){}
   if(!got){ try{ const [u,p]=await Promise.all([tryFetch(API_UP),tryFetch(API_PAST)]); got={up:u,past:p,at:new Date().toISOString()}; }catch(e){} }
@@ -98,6 +102,7 @@ async function loadData(){ let got=null;
     DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; LIVE.mirror=!!got.mirror; }
   else if(!LIVE.launches){ DATA.up=UPCOMING; DATA.past=PAST; }
   DATA.up=DATA.up.map(cleanLaunch); DATA.past=DATA.past.map(cleanLaunch);   // see safe.js
+  mergeBoosters();
   DATA.up.forEach(l=>l.kind='up'); DATA.past.forEach(l=>l.kind='past'); renderSource(); }
 function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : m<48*60? Math.round(m/60)+' h ago' : Math.round(m/1440)+' days ago'; }
 function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&!LIVE.mirror&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;

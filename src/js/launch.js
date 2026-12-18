@@ -331,7 +331,9 @@ VIEWS.launch = (()=>{
     profAcc+=dt; if(profAcc>.25){ profAcc=0; drawProfile(); }
     toastT-=dt; if(toastT<=0) $('lToast').style.opacity=0; bigT-=dt; if(bigT<=0) $('lBig').style.opacity=0;
   }
-  return { scene,camera,labels, _seek(s){ t=s; },
+  // booster/webcast details arrived after the view was set up: refresh the plan and panel if nothing has flown yet
+  function refreshInfo(){ if(!L||!rocket) return; const key=rocketKey(L.rocket); if(t<bT0){ setup(L); } else renderMode(L,ROCKETS[key]); }
+  return { scene,camera,labels, refreshInfo, _seek(s){ t=s; },
     show(l){ controls.enabled=camMode!=='cockpit'; LaunchAudio.unmute(); if(l){ setup(l); } else if(!rocket){ setup(VIEWS.earth.nextLaunch()||DATA.up[0]); } Cockpit.show(camMode==='cockpit'); },
     hide(){ controls.enabled=false; LaunchAudio.mute(); Cockpit.show(false); $('lToast').style.opacity=0; $('lBig').style.opacity=0; },
     update };

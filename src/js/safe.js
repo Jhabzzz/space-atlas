@@ -10,6 +10,7 @@ function cleanText(v,max=600){ return String(v).replace(/[<>\u0000-\u0008\u000b\
 // A launch record from outside: strings cleaned, coordinates forced to numbers, country code letters only.
 function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   for(const k in l){ const v=l[k]; o[k]= typeof v==='string'? cleanText(v) : typeof v==='number'||typeof v==='boolean'? v : null; }
+  o.id=String(l.id||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
   o.lat=+l.lat; o.lon=+l.lon; o.cc=String(l.cc||'').replace(/[^A-Za-z]/g,'').slice(0,3);
   // nested records from the API: rebuilt field by field, never passed through as-is
   o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),

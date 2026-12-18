@@ -5,8 +5,8 @@
     "api/craft.js": {
       "maxDuration": 30
     },
-    "api/launches.js": {
-      "maxDuration": 45
+    "api/boosters.js": {
+      "maxDuration": 40
     }
   },
   "crons": [
