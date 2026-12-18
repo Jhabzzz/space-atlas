@@ -47,6 +47,10 @@ lazyView('hangar', ()=>{   // built the first time this view is opened, see lazy
       <tr><td>Payload to LEO</td><td>${s.leo}</td></tr><tr><td>Payload to GTO</td><td>${s.gto}</td></tr>
       <tr><td>Engines</td><td>${s.engines}</td></tr><tr><td>Propellant</td><td>${s.fuel}</td></tr>
       <tr><td>Stages</td><td>${s.stages}</td></tr><tr><td>First flight</td><td>${s.first}</td></tr><tr><td>Reusability</td><td>${s.reuse}</td></tr>
+      ${(()=>{ const r=FACTS&&FACTS.rockets[key]; if(!r||!r.launches) return ''; const f=v=>v.toLocaleString();
+        return `<tr><td>Flight record</td><td><b>${f(r.launches)}</b> launches, ${f(r.successes)} successful${r.failures?`, ${f(r.failures)} failed`:''}${r.streak?`; ${f(r.streak)} successes in a row`:''}</td></tr>`
+          + (r.landingAttempts? `<tr><td>Booster landings</td><td><b>${f(r.landings)}</b> of ${f(r.landingAttempts)} attempts</td></tr>` : '')
+          + `<tr><td></td><td class="note">Record live from Launch Library 2, ${FACTS.day}</td></tr>`; })()}
       ${ups||pasts?`<tr><td>In the launch list</td><td>${ups} upcoming, ${pasts} recent</td></tr>`:''}
       </table><div class="fact">${s.fact}</div>${xOn?`<div class="sec" style="padding:10px 0 0"><div class="lbl">What’s inside</div><p style="font-size:12px;margin-top:4px">Most of a rocket is tank. Liquid rockets carry an oxidizer (usually liquid oxygen) and a fuel in separate tanks; the striped pipe is the feed line carrying oxidizer down through the fuel tank to the engines. Solid boosters are packed with rubbery propellant that burns from a hollow core outward.</p><div class="legend" style="flex-direction:column;gap:4px">${[...new Set((XRAY[key]||XRAY.generic).flatMap(f=>f==='hyp'?['n2o4','udmh']:f==='solid'?['solid']:['lox',f]))].map(k=>`<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><i style="width:12px;height:12px;background:#${PROP[k].c.toString(16).padStart(6,'0')};border:1px solid rgba(0,0,0,.4)"></i>${PROP[k].n}</span>`).join('')}</div></div>`:''}<p class="note">The 3D models are simplified. Specs are approximate public figures.</p></div>`; }
   function toggleLineup(on){ if(on&&xOn){ xOn=false; xr&&xr.set(false); $('hXray').classList.remove('on'); } lineup=on; $('hLineup').classList.toggle('on',on); lineupG.clear(); labels.items.filter(i=>i.lineup).forEach(i=>i.el.remove()); labels.items=labels.items.filter(i=>!i.lineup);
@@ -67,7 +71,7 @@ lazyView('hangar', ()=>{   // built the first time this view is opened, see lazy
   $('hExplode').onclick=()=>{ if(lineup) toggleLineup(false); exploded=!exploded; $('hExplode').classList.toggle('on',exploded); };
   $('hLineup').onclick=()=>toggleLineup(!lineup);
   $('hFly').onclick=()=>show('launch',demoLaunch(key));
-  return { scene,camera,labels,
+  return { scene,camera,labels, refreshSpec(){ if(key) renderSpec(); },
     show(k){ controls.enabled=true; if(k&&ROCKETS[k]){ if(lineup) toggleLineup(false); pick(k); } else if(!rocket) pick(key); },
     hide(){ controls.enabled=false; labels.hide(); },
     update(dt){ htime+=dt; xr&&xr.update(dt,htime); if(info){ explodeT=lerp(explodeT,exploded?1:0,.08); const h=info.height;

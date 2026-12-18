@@ -104,6 +104,19 @@ let BOOSTERS=null;
 const MEDIA={};
 async function loadMedia(){ try{ const j=await getJSON('/api/media',30000); if(j&&j.media&&typeof j.media==='object') for(const k in j.media){ const c=cleanImage(j.media[k]); if(c) MEDIA[k]=c; } }catch(e){}
   const ip=$('issPhoto'); if(ip&&MEDIA.iss) ip.innerHTML=photo(MEDIA.iss,'The International Space Station'); }
+// Live records from Launch Library 2 (/api/facts): replace hand-entered records that go stale.
+let FACTS=null;
+async function loadFacts(){ try{ const j=await getJSON('/api/facts',45000); if(!j||typeof j!=='object') return;
+    const n=v=>Number.isFinite(+v)&&v!==null? +v : null, fmt=v=>v.toLocaleString(), day=new Date(j.fetchedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    const R={}; if(j.rockets&&typeof j.rockets==='object') for(const k in j.rockets){ const r=j.rockets[k]; if(!ROCKETS[k]||!r) continue;
+      R[k]={launches:n(r.launches),successes:n(r.successes),failures:n(r.failures),streak:n(r.streak),landings:n(r.landings),landingAttempts:n(r.landingAttempts)}; }
+    FACTS={rockets:R,day};
+    const y=j.year||{}, ys=n(y.spacex), ya=n(y.launches), yy=n(y.year);
+    if(ys!==null&&yy) STATS[3]={v:fmt(ys),k:`SpaceX launches in ${yy} so far`,s:`${ya!==null?fmt(ya)+' launches worldwide, ':''}Launch Library 2, ${day}`};
+    const b=j.booster, bf=b&&n(b.flights); if(bf) STATS[4]={v:fmt(bf),k:'Flights by one booster',s:`record held by ${esc(cleanText(b.serial||'',12))}, Launch Library 2, ${day}`};
+    const f=R.falcon9; if(f&&f.landings) STATS[5]={v:fmt(f.landings),k:'Falcon 9 booster landings',s:`out of ${fmt(f.landingAttempts)} attempts, Launch Library 2, ${day}`};
+    VIEWS.earth.renderStats&&VIEWS.earth.renderStats(); if(viewBuilt('hangar')&&VIEWS.hangar.refreshSpec) VIEWS.hangar.refreshSpec();
+  }catch(e){} }
 function launchPhoto(test){ const l=[...DATA.past,...DATA.up].find(x=>x.image&&test(x)); return l? l.image : null; }
 // A rocket's picture: its most recent real launch photo, else its Commons photo.
 function rocketPhoto(key){ return launchPhoto(l=>rocketKey(l.rocket)===key) || MEDIA['rocket:'+key] || null; }

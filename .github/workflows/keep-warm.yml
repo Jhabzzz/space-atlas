@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Request each feed
         run: |
-          for p in api/launches api/iss api/sats api/craft api/boosters api/media; do
+          for p in api/launches api/iss api/sats api/craft api/boosters api/media api/facts; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://orbitals-app.vercel.app/$p")
             echo "$p -> $code"
           done

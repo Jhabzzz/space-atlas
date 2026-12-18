@@ -15,7 +15,7 @@ async function refreshAll(){ const had=!!LIVE.launches; await loadData(); if(LIV
   setTimeout(refreshAll, live? 10*60*1000 : retryMs); if(!live) retryMs=Math.min(retryMs*2,120000); else retryMs=15000; }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LIVE.launches&&Date.now()-Date.parse(LIVE.launches)>15*60*1000) loadData().then(()=>VIEWS.earth.reload&&VIEWS.earth.reload()); });
 (async()=>{
-  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts(); loadBoosters(); loadMedia();
+  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts(); loadBoosters(); loadMedia(); loadFacts();
   setInterval(renderSource,60*1000);
   VIEWS.earth.init();
   show('earth');

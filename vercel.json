@@ -7,6 +7,9 @@
     },
     "api/boosters.js": {
       "maxDuration": 40
+    },
+    "api/facts.js": {
+      "maxDuration": 45
     }
   },
   "crons": [
