@@ -2,6 +2,7 @@
 // For each craft: its position around the Sun (ecliptic of J2000, AU) now and one day later,
 // plus Earth's, so the page can show real distances from the Sun and from Earth and how fast
 // that distance is changing. Cached at the CDN for an hour; a failure is never cached.
+import { guard } from './_lib/guard.js';
 const CRAFT = {
   'Voyager 1': '-31', 'Voyager 2': '-32', 'New Horizons': '-98', 'Parker Solar Probe': '-96',
   'Juno': '-61', 'Europa Clipper': '-159', 'JUICE': '-28', 'Psyche': '-255', 'Lucy': '-49',
@@ -35,10 +36,10 @@ async function pool(items, n, fn){ const out=new Array(items.length); let i=0;
   return out; }
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 export default async function handler(req,res){
+  if(!guard(req,res)) return;
   const t0 = new Date(); t0.setUTCSeconds(0,0); const t1 = new Date(t0.getTime()+864e5);
   const names = Object.keys(CRAFT);
   const [earth, ...rest] = await pool(['399', ...names.map(n=>CRAFT[n])], 2, id=>withRetry(()=>vectors(id,t0,t1)));
-  res.setHeader('Access-Control-Allow-Origin','*');
   if(!earth.ok){ res.setHeader('Cache-Control','no-store'); return res.status(503).json({ error:'Earth: '+earth.err }); }
   const E = earth.ok.xyz; const craft = {}; const errors = {};
   names.forEach((n,i)=>{ const r=rest[i]; if(!r.ok){ errors[n]=r.err; return; }

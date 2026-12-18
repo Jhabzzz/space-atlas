@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbitals — Beyond Earth. Within reach.</title>
+<meta name="description" content="Explore space with Orbitals: live rocket launches from every pad on Earth, the International Space Station tracked in real time, satellite constellations, a 3D launch simulator, the Moon and the solar system.">
+<link rel="canonical" href="https://orbitals-app.vercel.app/">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Orbitals">
+<meta property="og:title" content="Orbitals — Beyond Earth. Within reach.">
+<meta property="og:description" content="Live rocket launches, the ISS tracked in real time, satellite constellations and interactive 3D spaceflight, all in the browser.">
+<meta property="og:url" content="https://orbitals-app.vercel.app/"><meta property="og:image" content="https://orbitals-app.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Orbitals: a ray-traced black hole beside the words Beyond Earth. Within reach.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Orbitals — Beyond Earth. Within reach."><meta name="twitter:description" content="Live rocket launches, the ISS in real time and interactive 3D spaceflight."><meta name="twitter:image" content="https://orbitals-app.vercel.app/og.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Orbitals", "alternateName": "Orbitals: live rocket launches and ISS tracker", "url": "https://orbitals-app.vercel.app/", "description": "Live rocket launches from every pad on Earth, the International Space Station tracked in real time, satellite constellations, a 3D launch simulator, the Moon and the solar system.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (runs in a web browser with WebGL)", "browserRequirements": "Requires JavaScript and WebGL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://orbitals-app.vercel.app/og.jpg", "inLanguage": "en", "creator": {"@type": "Person", "name": "Jashwanth Reddy Sude", "url": "https://github.com/Jhabzzz"}, "accessibilityFeature": ["highContrastDisplay", "displayTransformability", "structuralNavigation"], "accessibilityControl": ["fullKeyboardControl", "fullMouseControl", "fullTouchControl"]}</script>
+<link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'B612';src:url(/fonts/b612-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'B612';src:url(/fonts/b612-400i.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'B612';src:url(/fonts/b612-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'B612 Mono';src:url(/fonts/b612-mono-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'B612 Mono';src:url(/fonts/b612-mono-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(/fonts/instrument-serif-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(/fonts/instrument-serif-400i.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+/* Mission-console look: grey-green panel paint, ink text, indicator lamps.
+   Scene backgrounds are chart navy, not black. One display family (B612, Airbus cockpit face);
+   B612 Mono only for live numeric readouts. */
+:root{
+  /* Orbitals tokens. Light theme: warm instrument paper. Every pairing used for text passes WCAG AA (4.5:1). */
+  --sky:#0f2238; --console:#edeae3; --console-hi:#f6f4ef; --console-lo:#e2ded5; --groove:#b9b3a7;
+  --ink:#1b1a18; --ink-2:#57534e; --ink-3:#655f59;
+  --amber:#e89b1c; --amber-ink:#9a4a06; --amber-dim:#7a5a1c; --go:#2f9a5e; --go-dim:#2c4a37; --red:#cf3b2d; --red-dim:#5a2a25; --blue:#3f7fd1;
+  --scene-text:#e7edf3;
+  --font:'B612',Verdana,sans-serif; --num:'B612 Mono',Menlo,monospace; --display:'Instrument Serif',Georgia,serif;
+  --hover:#e6e2da; --field:#fbfaf7; --chip:#f1eee8; --sel:#e7e2d8; --go-hover:#2a2f33;
+  --t-micro:150ms; --t-std:250ms; --t-large:400ms; --ease:cubic-bezier(.2,.7,.2,1);
+}
+/* Dark theme: near-black void, starlight text, accretion amber */
+:root[data-theme="dark"]{
+  --sky:#05070b; --console:#101012; --console-hi:#18181b; --console-lo:#0b0b0d; --groove:#27272a;
+  --ink:#f5f3ee; --ink-2:#a1a1aa; --ink-3:#8b8b94; --amber:#ffb454; --amber-ink:#ffb454;
+  --hover:#222226; --field:#0b0b0d; --chip:#18181b; --sel:#1f1f23; --go-hover:#ffffff;
+}
+:root[data-theme="dark"] .lamp::before{border-color:rgba(255,255,255,.25)}
+:root[data-theme="dark"] button.go{color:#16191c}
+#themeBtn{align-self:center;margin:0 12px 0 0;white-space:nowrap}
+#themeBtn svg{vertical-align:-2px;margin-right:6px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior:none;background:var(--sky);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{position:fixed;inset:0}
+canvas#gl{position:fixed;inset:0;display:block}
+.mono,.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- console panels: docked to the screen edges ---------- */
+.panel{background:var(--console);color:var(--ink);border:1px solid var(--groove);box-shadow:inset 1px 1px 0 var(--console-hi),inset -1px -1px 0 var(--console-lo)}
+.sec{padding:12px 14px;border-bottom:2px groove var(--console-hi)}
+.sec:last-child{border-bottom:none}
+.lbl{font-size:11px;color:var(--ink-2)}
+h2{font-size:19px;font-weight:700;line-height:1.2}
+h3{font-size:15px;font-weight:700;line-height:1.25}
+p.note{font-size:11px;color:var(--ink-3);margin-top:6px}
+.scroll{overflow-y:auto}.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-track{background:var(--console-lo)}.scroll::-webkit-scrollbar-thumb{background:var(--groove)}
+
+/* push buttons */
+button{font:inherit;font-size:12px;color:var(--ink);cursor:pointer;padding:6px 11px;border-radius:2px;
+  background:var(--console-hi);border:1px solid var(--groove);border-bottom-width:3px;transition:transform .06s}
+button:hover{background:var(--hover)}
+button:active{transform:translateY(1px);border-bottom-width:2px}
+button.on{background:var(--console-lo);border-bottom-width:1px;box-shadow:inset 0 2px 3px rgba(0,0,0,.2)}
+button.on::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;background:var(--amber);box-shadow:0 0 6px var(--amber);vertical-align:1px}
+button.go{background:var(--ink);color:var(--console-hi);border-color:#000}
+button.go:hover{background:var(--go-hover)}
+select{font:inherit;background:var(--field);color:var(--ink);border:1px solid var(--groove);border-radius:2px}
+#nogl{position:fixed;inset:0;z-index:100;background:#050505;color:#f5f3ee;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(24px,8vw,120px);gap:14px}
+#nogl h1{font-family:var(--display);font-weight:400;font-size:64px;line-height:1}#nogl p{max-width:52ch;font-size:15px;line-height:1.6;color:#a1a1aa}
+input.search{width:100%;font:inherit;font-size:13px;padding:7px 9px;background:var(--field);border:1px solid var(--groove);border-radius:2px;color:var(--ink);box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
+
+/* lamps (status indicators) */
+.lamp{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;color:var(--ink-2)}
+.lamp::before{content:'';width:10px;height:10px;border:1px solid rgba(0,0,0,.45);background:#7d8178;flex-shrink:0}
+.lamp.go::before{background:var(--go);box-shadow:0 0 5px var(--go)}
+.lamp.amber::before{background:var(--amber);box-shadow:0 0 5px var(--amber)}
+.lamp.red::before{background:var(--red);box-shadow:0 0 5px var(--red)}
+.lamp.blue::before{background:var(--blue);box-shadow:0 0 5px var(--blue)}
+.lamp.violet::before{background:#9a6fd0}
+.lamp.live::before{background:var(--red);box-shadow:0 0 6px var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.cc{display:inline-block;font-family:var(--num);font-size:10px;padding:0 3px;border:1px solid var(--groove);background:var(--chip);color:var(--ink-2);margin-right:4px;vertical-align:1px}
+
+/* ---------- top console bar ---------- */
+#top{position:fixed;top:0;left:0;right:0;height:54px;z-index:20;display:flex;align-items:stretch;gap:16px;padding:0 0 0 16px;background:var(--console);border-bottom:2px solid var(--groove)}
+.brand{cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.005em;white-space:nowrap;padding-right:16px;border-right:1px solid var(--groove)}
+.brand span{padding-top:2px}
+#tabs{display:flex;align-items:stretch;flex:1}
+#tabs button{border:none;border-right:1px solid var(--groove);border-radius:0;background:transparent;padding:0 16px;font-size:12.5px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:94px}
+#tabs button::before{content:'';width:24px;height:5px;background:#8a8e85;border:1px solid rgba(0,0,0,.3)}
+#tabs button:hover{background:var(--console-hi)}
+#tabs button.act{background:var(--console-lo);box-shadow:inset 0 2px 4px rgba(0,0,0,.18)}
+#tabs button.act::before{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+#tabs button.on::before{margin:0}
+.src{display:flex;align-items:center;padding:0 16px;border-left:2px groove var(--console-hi);font-size:11.5px;color:var(--ink-2)}
+.view{display:none}.view.act{display:block}
+
+/* ---------- scene labels (over 3D) ---------- */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.tag.geo{transform:translate(-50%,-50%);pointer-events:none;cursor:default;color:#a9bdd3;font-size:10px;letter-spacing:.02em;opacity:.92}
+.tag.geo.t0{font-size:12.5px;font-weight:700;color:#d3dfec;letter-spacing:.06em}
+.tag.geo.t1{font-size:11px;font-weight:700;color:#c3d2e2}
+.tag.geo.ocean{font-style:italic;font-weight:400;font-size:12px;color:#79a6d9;letter-spacing:.12em}
+.tag.grid{transform:translate(4px,-110%);pointer-events:none;cursor:default;font-family:'B612 Mono',monospace;font-size:9.5px;color:#8aa3c2;opacity:.85}
+#eCoord{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:baseline;padding:6px 12px;border-radius:6px;background:rgba(10,22,38,.78);border:1px solid rgba(143,169,201,.25);color:#dbe6f2;font-size:12px;pointer-events:none;z-index:5;white-space:nowrap}
+#eCoord .k{color:#8aa3c2;font-size:11px}
+#eCoord .ll{font-family:'B612 Mono',monospace}
+#eCoord .pl{font-weight:700}
+#eCoord .pl.w{color:#8fc0f0;font-weight:400;font-style:italic}
+#eCoord:empty{display:none}
+.view:not(.act) #eCoord{display:none}
+.meta.mono{font-family:'B612 Mono',monospace}
+.tag{position:absolute;transform:translate(-50%,-140%);font-size:11px;white-space:nowrap;color:var(--scene-text);text-shadow:0 0 3px #0a1626,0 0 3px #0a1626,0 1px 2px #000;pointer-events:auto;cursor:pointer}
+.tag.small{font-size:10.5px;color:#c4d2e2}
+.tag.big{font-size:13px;font-weight:700}
+.tag.iss{font-size:13px;font-weight:700;color:#fff;background:var(--red);text-shadow:none;padding:2px 6px;transform:translate(10px,-50%)}
+.tag.part{transform:translate(12px,-50%);pointer-events:none;display:flex;align-items:center;gap:6px;font-size:11.5px}
+.tag.part::before{content:'';width:30px;height:1px;background:#f2a516}
+
+/* ---------- shared docked layout ---------- */
+.left{position:fixed;top:54px;left:0;bottom:0;width:270px;z-index:6;display:flex;flex-direction:column;border-top:none;border-left:none}
+.right{position:fixed;top:54px;right:0;bottom:0;width:360px;z-index:6;display:flex;flex-direction:column;border-top:none;border-right:none}
+.drawer{position:fixed;left:270px;right:360px;bottom:0;z-index:7;display:none;border-bottom:none;padding:14px 18px 16px;max-height:44vh}
+.drawer .x{position:absolute;top:8px;right:10px;padding:2px 8px}
+.drawer .meta{font-size:12px;color:var(--ink-2);margin-top:3px}
+.drawer .desc{font-size:13px;margin-top:8px;max-width:72ch}
+.drawer .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.readout{font-family:var(--num);font-size:30px;line-height:1.1;background:#1b211c;color:#9ff0b0;padding:8px 10px;margin-top:6px;border:1px solid #000;box-shadow:inset 0 0 12px rgba(0,0,0,.7);text-shadow:0 0 6px rgba(130,255,160,.45);white-space:nowrap;overflow:hidden}
+.readout.small{font-size:16px}
+.readout.amber{color:#ffc35a;text-shadow:0 0 6px rgba(255,180,60,.5)}
+table.kv{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+table.kv td{padding:5px 0;border-bottom:1px solid var(--console-lo);vertical-align:top}
+table.kv td:first-child{color:var(--ink-2);width:44%;padding-right:8px}
+.rows .row{display:flex;gap:10px;padding:8px 14px;cursor:pointer;border-bottom:1px solid var(--console-lo);align-items:flex-start}
+.rows .row:hover{background:var(--console-hi)}
+.rows .row.sel{background:var(--sel);box-shadow:inset 4px 0 0 var(--amber)}
+.rows h4{font-size:11px;font-weight:700;color:var(--ink-2);padding:12px 14px 4px}
+.row .main{flex:1;min-width:0}
+.row .t1{font-size:11px;color:var(--ink-2)}
+.row .t2{font-size:13.5px;font-weight:700;line-height:1.25}
+.row .t3{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.row .cd{font-family:var(--num);font-size:12px;color:var(--ink);margin-top:3px}
+#tip{position:fixed;pointer-events:none;z-index:30;background:var(--console);border:1px solid var(--groove);padding:5px 8px;font-size:12px;display:none;max-width:260px}
+
+/* ---------- launches ---------- */
+#eSeg{display:flex;gap:0;margin-bottom:10px}
+#eSeg button{flex:1;border-radius:0;margin-right:-1px;padding:6px 4px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:8px}
+.statgrid .v{font-family:var(--num);font-size:16px;font-weight:700}
+.statgrid .k{font-size:11.5px;line-height:1.3}
+.statgrid .s{font-size:10px;color:var(--ink-3);line-height:1.3;margin-top:1px}
+.switches{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.switches button{text-align:left}
+
+/* ---------- launch sim ---------- */
+#lHud .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#lHud .grid .readout{font-size:15px;padding:5px 7px;margin-top:2px}
+#lStage{margin-top:10px}
+.bar{height:6px;background:var(--console-lo);margin-top:10px;border:1px solid var(--groove)}.bar i{display:block;height:100%;background:var(--amber);width:0}
+#lNow{font-size:13px;margin-top:6px;min-height:76px}
+#lNow b{font-weight:700}
+#lProf{width:100%;height:110px;display:block;margin-top:6px;background:#1b211c;border:1px solid #000}
+#lLog .ev{display:flex;gap:10px;font-size:12px;padding:4px 14px;color:var(--ink-3)}
+#lLog .ev.done{color:var(--ink)}
+#lLog .ev .tm{width:64px;flex-shrink:0;font-family:var(--num);font-size:11px}
+#lLog .ev.done .tm{color:var(--ink);font-weight:700}
+#lCtl{position:fixed;left:270px;right:360px;bottom:0;z-index:7;padding:8px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;border-bottom:none}
+#lCtl .sep{width:2px;height:24px;border-left:2px groove var(--console-hi);margin:0 4px}
+#lBig{position:fixed;left:calc(50% - 45px);top:24%;transform:translate(-50%,-50%);z-index:8;font-size:56px;font-weight:700;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .4s}
+#lToast{position:fixed;left:calc(50% - 45px);top:70px;transform:translateX(-50%);z-index:8;padding:6px 14px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none}
+
+/* ---------- vehicle systems + cockpit ---------- */
+.sysgrid{display:grid;grid-template-columns:92px 1fr;gap:10px;margin-top:8px;align-items:start}
+.sublbl{font-size:10.5px;color:var(--ink-2);margin:2px 0}
+svg.eng{width:100%;display:block;background:#0e1215;border:1px solid #000}
+svg.eng .ring{fill:none;stroke:#3a4148;stroke-width:.04}
+svg.eng .e{fill:#262c31;stroke:#4a525a;stroke-width:.02;transition:fill .15s}
+svg.eng .e.on{fill:#ffb347;stroke:#fff0c8;filter:drop-shadow(0 0 .06px #ff8a1a)}
+.pbar{display:grid;grid-template-columns:52px 1fr 34px;gap:5px;align-items:center;font-size:10.5px;margin-top:3px}
+.pbar span{color:var(--ink-2)}.pbar>div{height:8px;background:#0e1215;border:1px solid #000}.pbar i{display:block;height:100%;background:#57c6e8;transition:width .2s}
+.pbar:nth-child(even) i{background:#e8b257}.pbar i.low{background:#cf3b2d}.pbar b{font-size:10.5px;text-align:right}
+#lFlash{position:fixed;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+#cockpit{position:fixed;left:270px;right:360px;top:54px;bottom:92px;z-index:5;display:none;overflow:hidden;pointer-events:none;color:#d6e4d9;font-size:11px}
+#cockpit.on{display:block}
+#cockpit .win{position:absolute;left:5%;right:5%;top:4%;height:52%;border-radius:60px 60px 22px 22px;box-shadow:0 0 0 2400px #121518, inset 0 0 40px rgba(0,0,0,.55);border:4px solid #2b3137}
+#cockpit .strut{position:absolute;top:0;bottom:0;width:10px;margin-left:-5px;background:linear-gradient(90deg,#0c0e10,#2b3137,#0c0e10)}
+#cockpit .hud{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:center;gap:28px;font-family:var(--num);font-size:12px;color:#9ff0b0;text-shadow:0 0 6px rgba(130,255,160,.6)}
+#cockpit .hud b{font-weight:700}
+#cockpit .dash{position:absolute;left:2%;right:2%;bottom:2%;top:58%;display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:8px;z-index:1}
+#cockpit .scr{background:#0b0e10;border:2px solid #2b3137;border-radius:6px;padding:8px 9px;box-shadow:inset 0 0 14px rgba(0,0,0,.8);overflow:hidden}
+#cockpit .sh{font-family:var(--num);font-size:9.5px;color:#7fa08a;letter-spacing:.04em}
+#cockpit .sh2{font-family:var(--num);font-size:9.5px;color:#9ff0b0;margin-top:4px}
+#cockpit .dim{color:#7f8f84;font-size:10px}
+#cockpit .cv{font-size:11.5px;color:#e8f2ea;margin-top:2px}
+#cockpit .adiwrap{display:grid;grid-template-columns:46px 1fr 46px;gap:4px;height:calc(100% - 14px);align-items:center}
+#ckAdi svg{width:100%;height:100%;max-height:150px}
+#ckAdi .ladder line{stroke:#fff;stroke-width:1}#ckAdi .ladder text{fill:#fff;font-size:7px;font-family:var(--num)}
+.tape{height:100%;max-height:150px;background:#121619;border:1px solid #000}.tape svg{width:100%;height:100%}
+.tape line{stroke:#7fa08a;stroke-width:1}.tape text{fill:#9fb8a6;font-size:9px;font-family:var(--num)}
+.tape .box{fill:#000;stroke:#9ff0b0;stroke-width:1}.tape .cur{fill:#9ff0b0;font-size:11px;font-weight:700}
+#ckEng svg.eng{max-height:100px;width:auto;height:calc(100% - 64px);margin:4px auto 0;background:none;border:none}
+#cockpit .thr{display:flex;gap:8px;align-items:flex-end;margin-top:4px;font-family:var(--num)}
+.thrbar,.gbar{width:10px;height:34px;background:#121619;border:1px solid #000;display:flex;align-items:flex-end}.thrbar i,.gbar i{display:block;width:100%;background:#f2a516}
+#cockpit .gm{display:flex;gap:8px;align-items:flex-end;margin-top:4px;font-family:var(--num)}
+#cockpit .pbar span{color:#7fa08a}#cockpit .pbar b{color:#d6e4d9}
+.annGrid{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.ann{font-family:var(--num);font-size:8.5px;text-align:center;padding:3px 2px;background:#1a1e22;color:#56605a;border:1px solid #000}
+.ann.lit{background:#3b2a07;color:#ffc35a}.ann.fresh{background:#f2a516;color:#1a1000;animation:blink .5s steps(2) 6}
+.bars{display:inline-flex;gap:2px;align-items:flex-end}.bars i{width:5px;background:#2f3a33}.bars i.on{background:#9ff0b0}
+@media (max-width:1000px){#cockpit{left:220px;right:300px}}
+@media (max-width:760px){#cockpit{left:0;right:0;bottom:calc(38vh + 50px)}#cockpit .dash{grid-template-columns:1fr 1fr}}
+/* ---------- hangar ---------- */
+#hCtl{position:fixed;left:270px;right:360px;bottom:0;z-index:7;padding:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;border-bottom:none}
+.fact{margin-top:12px;font-size:12.5px;padding:10px 12px;background:var(--chip);border-left:4px solid var(--amber)}
+
+/* ---------- satellites ---------- */
+#commSec .switches{margin-top:6px}
+.lat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;max-width:560px}.lat .readout{font-size:15px;padding:5px 7px}
+#issPanel .readout{font-size:14px;padding:6px 7px}
+#issPanel .statgrid{gap:8px}
+.crew{font-size:12px;margin-top:4px}
+.crew div{padding:2px 0}
+.crew span{color:var(--ink-3)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+
+/* ---------- learn ---------- */
+#learn{position:fixed;inset:54px 0 0 0;z-index:40;background:#000;display:none;align-items:flex-start;justify-content:center;padding:24px}
+#learn .box{width:min(920px,100%);max-height:100%;padding:22px 26px;position:relative;z-index:1}
+#learn .x{position:absolute;top:14px;right:14px}
+#learn .intro{font-size:13.5px;max-width:74ch;margin-top:10px}
+#learn .phys{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#learn .phys div{padding:10px 12px;background:var(--chip);border:1px solid var(--groove)}
+#learn .phys b{display:block;font-family:var(--num);font-size:17px}#learn .phys span{font-size:11.5px;color:var(--ink-2)}
+#learn .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin-top:16px}
+#learn dt{font-weight:700;font-size:13px;margin-top:8px}#learn dd{font-size:12.5px;color:var(--ink-2)}
+/* ---------- intro: black hole hero ---------- */
+#intro{position:fixed;inset:0;z-index:60;background:#050505;color:#f5f3ee;opacity:0;transition:opacity .5s;font-family:Inter,system-ui,sans-serif;
+  --i-ink:#f5f3ee;--i-amber:#ffb454;--i-live:#3ddc84}
+#bhHost{position:absolute;inset:0}
+#intro .relative{position:relative}#intro .absolute{position:absolute}#intro .inset-0{inset:0}#intro .isolate{isolation:isolate}
+#intro .h-full{height:100%}#intro .w-full{width:100%}#intro .overflow-hidden{overflow:hidden}#intro .bg-black{background:#050505}
+#intro .copy{position:absolute;z-index:2;left:clamp(24px,7vw,112px);top:50%;transform:translateY(-50%);max-width:34rem}
+#intro h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(48px,7vw,92px);font-weight:600;line-height:.95;letter-spacing:-.035em;color:var(--i-ink)}
+#intro .copy p.tagline{margin-top:16px;font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(12px,1.15vw,14px);font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--i-amber);max-width:none}
+#intro .copy p{margin-top:20px;font-size:16px;line-height:1.6;color:rgba(245,243,238,.7);max-width:42ch}
+#intro .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+#intro .acts button{font-family:Inter,sans-serif;font-size:14px;font-weight:500;letter-spacing:.01em;padding:12px 22px;border-radius:999px;background:transparent;color:var(--i-ink);border:1px solid rgba(245,243,238,.35);transition:background .2s,border-color .2s,color .2s}
+#intro .acts button:hover:not(:disabled){border-color:var(--i-ink);background:rgba(245,243,238,.08)}
+#intro .acts button.go{background:var(--i-ink);color:#050505;border-color:var(--i-ink)}
+#intro .acts button.go:hover:not(:disabled){background:#fff;border-color:#fff}
+#intro .acts button:focus-visible{outline:2px solid var(--i-amber);outline-offset:3px}
+#intro .acts button:disabled{opacity:.45;cursor:wait}
+#intro .lamp{margin-top:22px;font-size:12px;letter-spacing:.02em;color:rgba(245,243,238,.6)}
+#intro .lamp::before{width:7px;height:7px;border:none;border-radius:50%;box-shadow:none}
+#intro .lamp.amber::before{background:var(--i-amber)}
+#intro .lamp.go::before{background:var(--i-live);animation:livePulse 2s ease-out infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+#intro .lamp a{color:var(--i-amber)}
+#introTheme{position:absolute;z-index:3;top:clamp(14px,2.4vw,28px);right:clamp(14px,2.4vw,28px);width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:rgba(245,243,238,.7);border:1px solid rgba(245,243,238,.22)}
+#introTheme:hover{color:var(--i-ink);border-color:rgba(245,243,238,.5)}
+#introTheme svg{margin:0!important;vertical-align:0}
+#intro .cap{position:absolute;z-index:2;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,32px);max-width:36ch;font-size:12px;line-height:1.55;color:rgba(245,243,238,.55)}
+#intro .cap b{display:block;margin-bottom:6px;font-family:'Space Grotesk',Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:var(--i-amber)}
+#intro .cap em{display:block;margin-top:6px;font-style:normal;color:rgba(245,243,238,.8)}
+#intro .fade{opacity:0;transform:translateY(8px);animation:heroIn .9s cubic-bezier(.2,.7,.2,1) forwards}
+#intro .fade:nth-child(2){animation-delay:.12s}#intro .fade:nth-child(3){animation-delay:.24s}#intro .fade:nth-child(4){animation-delay:.36s}#intro .fade:nth-child(5){animation-delay:.48s}#intro .cap.fade{animation-delay:.7s}
+@keyframes heroIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#intro .fade{animation:none;opacity:1;transform:none}#intro .lamp.go::before{animation:none}}
+#learnBg{position:absolute;inset:0;opacity:.45;pointer-events:none}#learnBg>div{height:100%!important}
+@media (max-width:767px){#intro .copy{top:12svh;transform:none;right:24px}#intro .cap{left:16px}}
+
+@media (max-width:1000px){
+  .left{width:220px}.right{width:300px}.drawer,#lCtl,#hCtl{left:220px;right:300px}
+}
+@media (max-width:760px){
+  #top{height:auto;flex-wrap:nowrap;padding:0}.src{display:none}.brand{padding:0 10px;font-size:0;gap:0}.brand span{display:none}#themeBtn{font-size:0;padding:6px 9px;margin:0 6px}#themeBtn svg{margin:0}#tabs{overflow-x:auto}#tabs button{min-width:78px;padding:6px 10px}
+  .left{display:none}.right{top:auto;height:38vh;width:100%}.drawer,#lCtl,#hCtl{left:0;right:0;bottom:38vh}
+  #learn .cols,#learn .phys{grid-template-columns:1fr}
+}
+.crewrow{cursor:default;border-radius:2px;padding:1px 4px;margin:0 -4px}
+.crewrow:hover,.crewrow:focus-visible{background:var(--sel)}
+.crewcard{position:fixed;z-index:40;display:none;width:230px;padding:10px;pointer-events:auto}
+.crewcard img,.crewcard .ini{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;background:var(--console-lo);border:1px solid var(--groove)}
+.crewcard .ini{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:var(--ink-3)}
+.crewcard .cc-body{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.crewcard b{font-size:14px}.crewcard span{font-size:12px;color:var(--ink-2)}
+.crewcard small{font-size:10.5px;color:var(--ink-3);margin-top:4px;line-height:1.35}.crewcard small a{color:inherit}
+#tourBtn{align-self:center;margin:0 6px 0 0;white-space:nowrap}
+@media (max-width:760px){#tourBtn{padding:6px 10px;margin:0 4px}#tourBtn .tl{display:none}#tourBtn::before{content:'?';font-weight:700}#themeBtn{font-size:0;padding:6px 9px;margin:0 6px 0 0}#themeBtn svg{margin:0}}
+#tourVeil,#tourHole,#tourTip{display:none}
+body.touring #tourVeil{display:block;position:fixed;inset:0;z-index:70}
+body.touring #tourHole{display:block;position:fixed;z-index:71;pointer-events:none;border:2px solid var(--amber);box-shadow:0 0 0 9999px rgba(3,6,12,.62);transition:left var(--t-std,250ms) ease,top var(--t-std,250ms) ease,width var(--t-std,250ms) ease,height var(--t-std,250ms) ease}
+body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--console);color:var(--ink);border:1px solid var(--groove);border-radius:4px;padding:14px 16px 12px;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+#tourTip .tt-step{font-family:var(--num,monospace);font-size:11px;color:var(--ink-3)}
+#tourTip h2{font-size:15px;margin-top:4px}
+#tourTip p{font-size:13px;line-height:1.5;color:var(--ink-2);margin-top:6px}
+#tourTip .tt-acts{display:flex;align-items:center;gap:8px;margin-top:14px}
+#tourTip .tt-acts span{flex:1}
+#tourTip .tt-skip{background:none;border:none;box-shadow:none;color:var(--ink-3);text-decoration:underline;padding:6px 2px}
+#tourTip button{min-height:34px}
+@media (prefers-reduced-motion:reduce){body.touring #tourHole{transition:none}}
+#tourPop{position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.6);padding:20px}
+#tourPop.on{display:flex;animation:popFade var(--t-std,250ms) ease}
+#tourPop .tp-card{width:min(400px,100%);background:var(--console);color:var(--ink);border:1px solid var(--groove);border-radius:6px;padding:24px 24px 20px;box-shadow:0 20px 48px rgba(0,0,0,.45);animation:popRise var(--t-large,400ms) cubic-bezier(.2,.7,.2,1)}
+#tourPop svg{display:block;color:var(--ink)}
+#tourPop h2{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.05;margin-top:14px}
+#tourPop p{font-size:13.5px;line-height:1.55;color:var(--ink-2);margin-top:10px}
+#tourPop .tp-acts{display:flex;gap:10px;margin-top:20px}
+#tourPop .tp-acts button{min-height:42px;padding:10px 18px;font-size:14px}
+#tourPop .tp-acts .go{background:var(--amber);color:#050505;border-color:var(--amber);font-weight:700}
+@keyframes popFade{from{opacity:0}}@keyframes popRise{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){#tourPop.on,#tourPop .tp-card{animation:none}}
+</style>
+</head>
+<body>
+<noscript><div id="nogl"><h1>Orbitals</h1><p>Orbitals needs JavaScript to run its live data and 3D views. Please enable it and reload.</p></div></noscript>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="intro" role="dialog" aria-label="Welcome to Orbitals">
+  <div id="bhHost"></div>
+  <button id="introTheme"></button>
+  <div class="copy">
+    <h1 class="fade">Orbitals</h1>
+    <p class="tagline fade">Beyond Earth. Within reach.</p>
+    <p class="fade">Track satellites in orbit, discover rocket launches, simulate spaceflight, and explore our solar system through interactive 3D experiences.</p>
+    <div class="acts fade"><button class="go" id="enterGlobe" disabled>Start Exploring</button><button id="enterIss" disabled>Track the ISS</button></div>
+    <span id="introStatus" class="lamp amber fade">Loading orbital data</span>
+  </div>
+  <p class="cap fade"><b>BEHIND THE EVENT HORIZON</b>Rendered in real time using gravitational ray tracing, simulating how light bends through curved spacetime around a black hole.<em>Not a video. Not a photograph. A simulation.</em></p>
+</div>
+
+<header id="top">
+  <a class="brand" href="#" aria-label="Orbitals home"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M 15.40 28.32 L 15.44 28.18 L 15.47 28.03 L 15.50 27.89 L 15.54 27.74 L 15.58 27.60 L 15.62 27.46 L 15.66 27.31 L 15.70 27.17 L 15.74 27.03 L 15.79 26.89 L 15.83 26.75 L 15.88 26.61 L 15.93 26.47 L 15.98 26.33 L 16.03 26.19 L 16.08 26.05 L 16.13 25.91 L 16.18 25.77 L 16.24 25.63 L 16.29 25.49 L 16.35 25.36 L 16.41 25.22 L 16.47 25.09 L 16.53 24.95 L 16.59 24.82 L 16.66 24.68 L 16.72 24.55 L 16.79 24.41 L 16.85 24.28 L 16.92 24.15 L 16.99 24.02 L 17.06 23.89 L 17.13 23.76 L 17.20 23.63 L 17.28 23.50 L 17.35 23.37 L 17.43 23.24 L 17.51 23.12 L 17.58 22.99 L 17.66 22.87 L 17.74 22.74 L 17.82 22.62 L 17.91 22.49 L 17.99 22.37 L 18.07 22.25 L 18.16 22.13 L 18.25 22.01 L 18.33 21.89 L 18.42 21.77 L 18.51 21.65 L 18.60 21.53 L 18.70 21.42 L 18.79 21.30 L 18.88 21.19 L 18.98 21.07 L 19.07 20.96 L 19.17 20.85 L 19.27 20.74 L 19.37 20.62 L 19.47 20.51 L 19.57 20.41 L 19.67 20.30 L 19.77 20.19 L 19.87 20.08 L 19.98 19.98 L 20.08 19.87 L 20.19 19.77 L 20.30 19.67 L 20.41 19.57 L 20.51 19.47 L 20.62 19.37 L 20.74 19.27 L 20.85 19.17 L 20.96 19.07 L 21.07 18.98 L 21.19 18.88 L 21.30 18.79 L 21.42 18.70 L 21.53 18.60 L 21.65 18.51 L 21.77 18.42 L 21.89 18.33 L 22.01 18.25 L 22.13 18.16 L 22.25 18.07 L 22.37 17.99 L 22.49 17.91 L 22.62 17.82 L 22.74 17.74 L 22.87 17.66 L 22.99 17.58 L 23.12 17.51 L 23.24 17.43 L 23.37 17.35 L 23.50 17.28 L 23.63 17.20 L 23.76 17.13 L 23.89 17.06 L 24.02 16.99 L 24.15 16.92 L 24.28 16.85 L 24.41 16.79 L 24.55 16.72 L 24.68 16.66 L 24.82 16.59 L 24.95 16.53 L 25.09 16.47 L 25.22 16.41 L 25.36 16.35 L 25.49 16.29 L 25.63 16.24 L 25.77 16.18 L 25.91 16.13 L 26.05 16.08 L 26.19 16.03 L 26.33 15.98 L 26.47 15.93 L 26.61 15.88 L 26.75 15.83 L 26.89 15.79 L 27.03 15.74 L 27.17 15.70 L 27.31 15.66 L 27.46 15.62 L 27.60 15.58 L 27.74 15.54 L 27.89 15.50 L 28.03 15.47 L 28.18 15.44 L 28.32 15.40 L 28.47 15.37 L 28.61 15.34 L 28.76 15.31 L 28.90 15.28 L 29.05 15.26 L 29.19 15.23 L 29.34 15.21 L 29.49 15.19 L 29.63 15.17 L 29.78 15.15 L 29.93 15.13 L 30.08 15.11 L 30.22 15.09 L 30.37 15.08 L 30.52 15.06 L 30.67 15.05 L 30.81 15.04 L 30.96 15.03 L 31.11 15.02 L 31.26 15.02 L 31.41 15.01 L 31.55 15.01 L 31.70 15.00 L 31.85 15.00 L 32.00 15.00 L 32.15 15.00 L 32.30 15.00 L 32.45 15.01 L 32.59 15.01 L 32.74 15.02 L 32.89 15.02 L 33.04 15.03 L 33.19 15.04 L 33.33 15.05 L 33.48 15.06 L 33.63 15.08 L 33.78 15.09 L 33.92 15.11 L 34.07 15.13 L 34.22 15.15 L 34.37 15.17 L 34.51 15.19 L 34.66 15.21 L 34.81 15.23 L 34.95 15.26 L 35.10 15.28 L 35.24 15.31 L 35.39 15.34 L 35.53 15.37 L 35.68 15.40 L 35.82 15.44 L 35.97 15.47 L 36.11 15.50 L 36.26 15.54 L 36.40 15.58 L 36.54 15.62 L 36.69 15.66 L 36.83 15.70 L 36.97 15.74 L 37.11 15.79 L 37.25 15.83 L 37.39 15.88 L 37.53 15.93 L 37.67 15.98 L 37.81 16.03 L 37.95 16.08 L 38.09 16.13 L 38.23 16.18 L 38.37 16.24 L 38.51 16.29 L 38.64 16.35 L 38.78 16.41 L 38.91 16.47 L 39.05 16.53 L 39.18 16.59 L 39.32 16.66 L 39.45 16.72 L 39.59 16.79 L 39.72 16.85 L 39.85 16.92 L 39.98 16.99 L 40.11 17.06 L 40.24 17.13 L 40.37 17.20 L 40.50 17.28 L 40.63 17.35 L 40.76 17.43 L 40.88 17.51 L 41.01 17.58 L 41.13 17.66 L 41.26 17.74 L 41.38 17.82 L 41.51 17.91 L 41.63 17.99 L 41.75 18.07 L 41.87 18.16 L 41.99 18.25 L 42.11 18.33 L 42.23 18.42 L 42.35 18.51 L 42.47 18.60 L 42.58 18.70 L 42.70 18.79 L 42.81 18.88 L 42.93 18.98 L 43.04 19.07 L 43.15 19.17 L 43.26 19.27 L 43.38 19.37 L 43.49 19.47 L 43.59 19.57 L 43.70 19.67 L 43.81 19.77 L 43.92 19.87 L 44.02 19.98 L 44.13 20.08 L 44.23 20.19 L 44.33 20.30 L 44.43 20.41 L 44.53 20.51 L 44.63 20.62 L 44.73 20.74 L 44.83 20.85 L 44.93 20.96 L 45.02 21.07 L 45.12 21.19 L 45.21 21.30 L 45.30 21.42 L 45.40 21.53 L 45.49 21.65 L 45.58 21.77 L 45.67 21.89 L 45.75 22.01 L 45.84 22.13 L 45.93 22.25 L 46.01 22.37 L 46.09 22.49 L 46.18 22.62 L 46.26 22.74 L 46.34 22.87 L 46.42 22.99 L 46.49 23.12 L 46.57 23.24 L 46.65 23.37 L 46.72 23.50 L 46.80 23.63 L 46.87 23.76 L 46.94 23.89 L 47.01 24.02 L 47.08 24.15 L 47.15 24.28 L 47.21 24.41 L 47.28 24.55 L 47.34 24.68 L 47.41 24.82 L 47.47 24.95 L 47.53 25.09 L 47.59 25.22 L 47.65 25.36 L 47.71 25.49 L 47.76 25.63 L 47.82 25.77 L 47.87 25.91 L 47.92 26.05 L 47.97 26.19 L 48.02 26.33 L 48.07 26.47 L 48.12 26.61 L 48.17 26.75 L 48.21 26.89 L 48.26 27.03 L 48.30 27.17 L 48.34 27.31 L 48.38 27.46 L 48.42 27.60 L 48.46 27.74 L 48.50 27.89 L 48.53 28.03 L 48.56 28.18 L 48.60 28.32 L 41.77 28.33 L 41.72 28.24 L 41.67 28.16 L 41.61 28.07 L 41.56 27.99 L 41.51 27.91 L 41.45 27.83 L 41.40 27.74 L 41.34 27.66 L 41.28 27.58 L 41.22 27.50 L 41.16 27.42 L 41.10 27.34 L 41.04 27.26 L 40.98 27.18 L 40.92 27.10 L 40.86 27.03 L 40.80 26.95 L 40.73 26.87 L 40.67 26.80 L 40.60 26.72 L 40.54 26.65 L 40.47 26.57 L 40.40 26.50 L 40.34 26.43 L 40.27 26.35 L 40.20 26.28 L 40.13 26.21 L 40.06 26.14 L 39.99 26.07 L 39.92 26.00 L 39.85 25.93 L 39.77 25.86 L 39.70 25.80 L 39.63 25.73 L 39.55 25.66 L 39.48 25.60 L 39.40 25.53 L 39.33 25.47 L 39.25 25.40 L 39.17 25.34 L 39.10 25.28 L 39.02 25.22 L 38.94 25.16 L 38.86 25.10 L 38.78 25.04 L 38.70 24.98 L 38.62 24.92 L 38.54 24.86 L 38.46 24.80 L 38.37 24.75 L 38.29 24.69 L 38.21 24.64 L 38.13 24.59 L 38.04 24.53 L 37.96 24.48 L 37.87 24.43 L 37.79 24.38 L 37.70 24.33 L 37.61 24.28 L 37.53 24.23 L 37.44 24.18 L 37.35 24.13 L 37.26 24.09 L 37.18 24.04 L 37.09 24.00 L 37.00 23.95 L 36.91 23.91 L 36.82 23.87 L 36.73 23.83 L 36.64 23.79 L 36.55 23.75 L 36.45 23.71 L 36.36 23.67 L 36.27 23.63 L 36.18 23.59 L 36.09 23.56 L 35.99 23.52 L 35.90 23.49 L 35.81 23.45 L 35.71 23.42 L 35.62 23.39 L 35.52 23.36 L 35.43 23.33 L 35.33 23.30 L 35.24 23.27 L 35.14 23.24 L 35.05 23.21 L 34.95 23.19 L 34.85 23.16 L 34.76 23.14 L 34.66 23.11 L 34.56 23.09 L 34.47 23.07 L 34.37 23.05 L 34.27 23.03 L 34.18 23.01 L 34.08 22.99 L 33.98 22.97 L 33.88 22.96 L 33.78 22.94 L 33.69 22.93 L 33.59 22.91 L 33.49 22.90 L 33.39 22.88 L 33.29 22.87 L 33.19 22.86 L 33.09 22.85 L 32.99 22.84 L 32.89 22.84 L 32.80 22.83 L 32.70 22.82 L 32.60 22.82 L 32.50 22.81 L 32.40 22.81 L 32.30 22.80 L 32.20 22.80 L 32.10 22.80 L 32.00 22.80 L 31.90 22.80 L 31.80 22.80 L 31.70 22.80 L 31.60 22.81 L 31.50 22.81 L 31.40 22.82 L 31.30 22.82 L 31.20 22.83 L 31.11 22.84 L 31.01 22.84 L 30.91 22.85 L 30.81 22.86 L 30.71 22.87 L 30.61 22.88 L 30.51 22.90 L 30.41 22.91 L 30.31 22.93 L 30.22 22.94 L 30.12 22.96 L 30.02 22.97 L 29.92 22.99 L 29.82 23.01 L 29.73 23.03 L 29.63 23.05 L 29.53 23.07 L 29.44 23.09 L 29.34 23.11 L 29.24 23.14 L 29.15 23.16 L 29.05 23.19 L 28.95 23.21 L 28.86 23.24 L 28.76 23.27 L 28.67 23.30 L 28.57 23.33 L 28.48 23.36 L 28.38 23.39 L 28.29 23.42 L 28.19 23.45 L 28.10 23.49 L 28.01 23.52 L 27.91 23.56 L 27.82 23.59 L 27.73 23.63 L 27.64 23.67 L 27.55 23.71 L 27.45 23.75 L 27.36 23.79 L 27.27 23.83 L 27.18 23.87 L 27.09 23.91 L 27.00 23.95 L 26.91 24.00 L 26.82 24.04 L 26.74 24.09 L 26.65 24.13 L 26.56 24.18 L 26.47 24.23 L 26.39 24.28 L 26.30 24.33 L 26.21 24.38 L 26.13 24.43 L 26.04 24.48 L 25.96 24.53 L 25.87 24.59 L 25.79 24.64 L 25.71 24.69 L 25.63 24.75 L 25.54 24.80 L 25.46 24.86 L 25.38 24.92 L 25.30 24.98 L 25.22 25.04 L 25.14 25.10 L 25.06 25.16 L 24.98 25.22 L 24.90 25.28 L 24.83 25.34 L 24.75 25.40 L 24.67 25.47 L 24.60 25.53 L 24.52 25.60 L 24.45 25.66 L 24.37 25.73 L 24.30 25.80 L 24.23 25.86 L 24.15 25.93 L 24.08 26.00 L 24.01 26.07 L 23.94 26.14 L 23.87 26.21 L 23.80 26.28 L 23.73 26.35 L 23.66 26.43 L 23.60 26.50 L 23.53 26.57 L 23.46 26.65 L 23.40 26.72 L 23.33 26.80 L 23.27 26.87 L 23.20 26.95 L 23.14 27.03 L 23.08 27.10 L 23.02 27.18 L 22.96 27.26 L 22.90 27.34 L 22.84 27.42 L 22.78 27.50 L 22.72 27.58 L 22.66 27.66 L 22.60 27.74 L 22.55 27.83 L 22.49 27.91 L 22.44 27.99 L 22.39 28.07 L 22.33 28.16 L 22.28 28.24 L 22.23 28.33 Z" fill="var(--amber)"/><path d="M 15.40 35.68 L 15.44 35.82 L 15.47 35.97 L 15.50 36.11 L 15.54 36.26 L 15.58 36.40 L 15.62 36.54 L 15.66 36.69 L 15.70 36.83 L 15.74 36.97 L 15.79 37.11 L 15.83 37.25 L 15.88 37.39 L 15.93 37.53 L 15.98 37.67 L 16.03 37.81 L 16.08 37.95 L 16.13 38.09 L 16.18 38.23 L 16.24 38.37 L 16.29 38.51 L 16.35 38.64 L 16.41 38.78 L 16.47 38.91 L 16.53 39.05 L 16.59 39.18 L 16.66 39.32 L 16.72 39.45 L 16.79 39.59 L 16.85 39.72 L 16.92 39.85 L 16.99 39.98 L 17.06 40.11 L 17.13 40.24 L 17.20 40.37 L 17.28 40.50 L 17.35 40.63 L 17.43 40.76 L 17.51 40.88 L 17.58 41.01 L 17.66 41.13 L 17.74 41.26 L 17.82 41.38 L 17.91 41.51 L 17.99 41.63 L 18.07 41.75 L 18.16 41.87 L 18.25 41.99 L 18.33 42.11 L 18.42 42.23 L 18.51 42.35 L 18.60 42.47 L 18.70 42.58 L 18.79 42.70 L 18.88 42.81 L 18.98 42.93 L 19.07 43.04 L 19.17 43.15 L 19.27 43.26 L 19.37 43.38 L 19.47 43.49 L 19.57 43.59 L 19.67 43.70 L 19.77 43.81 L 19.87 43.92 L 19.98 44.02 L 20.08 44.13 L 20.19 44.23 L 20.30 44.33 L 20.41 44.43 L 20.51 44.53 L 20.62 44.63 L 20.74 44.73 L 20.85 44.83 L 20.96 44.93 L 21.07 45.02 L 21.19 45.12 L 21.30 45.21 L 21.42 45.30 L 21.53 45.40 L 21.65 45.49 L 21.77 45.58 L 21.89 45.67 L 22.01 45.75 L 22.13 45.84 L 22.25 45.93 L 22.37 46.01 L 22.49 46.09 L 22.62 46.18 L 22.74 46.26 L 22.87 46.34 L 22.99 46.42 L 23.12 46.49 L 23.24 46.57 L 23.37 46.65 L 23.50 46.72 L 23.63 46.80 L 23.76 46.87 L 23.89 46.94 L 24.02 47.01 L 24.15 47.08 L 24.28 47.15 L 24.41 47.21 L 24.55 47.28 L 24.68 47.34 L 24.82 47.41 L 24.95 47.47 L 25.09 47.53 L 25.22 47.59 L 25.36 47.65 L 25.49 47.71 L 25.63 47.76 L 25.77 47.82 L 25.91 47.87 L 26.05 47.92 L 26.19 47.97 L 26.33 48.02 L 26.47 48.07 L 26.61 48.12 L 26.75 48.17 L 26.89 48.21 L 27.03 48.26 L 27.17 48.30 L 27.31 48.34 L 27.46 48.38 L 27.60 48.42 L 27.74 48.46 L 27.89 48.50 L 28.03 48.53 L 28.18 48.56 L 28.32 48.60 L 28.47 48.63 L 28.61 48.66 L 28.76 48.69 L 28.90 48.72 L 29.05 48.74 L 29.19 48.77 L 29.34 48.79 L 29.49 48.81 L 29.63 48.83 L 29.78 48.85 L 29.93 48.87 L 30.08 48.89 L 30.22 48.91 L 30.37 48.92 L 30.52 48.94 L 30.67 48.95 L 30.81 48.96 L 30.96 48.97 L 31.11 48.98 L 31.26 48.98 L 31.41 48.99 L 31.55 48.99 L 31.70 49.00 L 31.85 49.00 L 32.00 49.00 L 32.15 49.00 L 32.30 49.00 L 32.45 48.99 L 32.59 48.99 L 32.74 48.98 L 32.89 48.98 L 33.04 48.97 L 33.19 48.96 L 33.33 48.95 L 33.48 48.94 L 33.63 48.92 L 33.78 48.91 L 33.92 48.89 L 34.07 48.87 L 34.22 48.85 L 34.37 48.83 L 34.51 48.81 L 34.66 48.79 L 34.81 48.77 L 34.95 48.74 L 35.10 48.72 L 35.24 48.69 L 35.39 48.66 L 35.53 48.63 L 35.68 48.60 L 35.82 48.56 L 35.97 48.53 L 36.11 48.50 L 36.26 48.46 L 36.40 48.42 L 36.54 48.38 L 36.69 48.34 L 36.83 48.30 L 36.97 48.26 L 37.11 48.21 L 37.25 48.17 L 37.39 48.12 L 37.53 48.07 L 37.67 48.02 L 37.81 47.97 L 37.95 47.92 L 38.09 47.87 L 38.23 47.82 L 38.37 47.76 L 38.51 47.71 L 38.64 47.65 L 38.78 47.59 L 38.91 47.53 L 39.05 47.47 L 39.18 47.41 L 39.32 47.34 L 39.45 47.28 L 39.59 47.21 L 39.72 47.15 L 39.85 47.08 L 39.98 47.01 L 40.11 46.94 L 40.24 46.87 L 40.37 46.80 L 40.50 46.72 L 40.63 46.65 L 40.76 46.57 L 40.88 46.49 L 41.01 46.42 L 41.13 46.34 L 41.26 46.26 L 41.38 46.18 L 41.51 46.09 L 41.63 46.01 L 41.75 45.93 L 41.87 45.84 L 41.99 45.75 L 42.11 45.67 L 42.23 45.58 L 42.35 45.49 L 42.47 45.40 L 42.58 45.30 L 42.70 45.21 L 42.81 45.12 L 42.93 45.02 L 43.04 44.93 L 43.15 44.83 L 43.26 44.73 L 43.38 44.63 L 43.49 44.53 L 43.59 44.43 L 43.70 44.33 L 43.81 44.23 L 43.92 44.13 L 44.02 44.02 L 44.13 43.92 L 44.23 43.81 L 44.33 43.70 L 44.43 43.59 L 44.53 43.49 L 44.63 43.38 L 44.73 43.26 L 44.83 43.15 L 44.93 43.04 L 45.02 42.93 L 45.12 42.81 L 45.21 42.70 L 45.30 42.58 L 45.40 42.47 L 45.49 42.35 L 45.58 42.23 L 45.67 42.11 L 45.75 41.99 L 45.84 41.87 L 45.93 41.75 L 46.01 41.63 L 46.09 41.51 L 46.18 41.38 L 46.26 41.26 L 46.34 41.13 L 46.42 41.01 L 46.49 40.88 L 46.57 40.76 L 46.65 40.63 L 46.72 40.50 L 46.80 40.37 L 46.87 40.24 L 46.94 40.11 L 47.01 39.98 L 47.08 39.85 L 47.15 39.72 L 47.21 39.59 L 47.28 39.45 L 47.34 39.32 L 47.41 39.18 L 47.47 39.05 L 47.53 38.91 L 47.59 38.78 L 47.65 38.64 L 47.71 38.51 L 47.76 38.37 L 47.82 38.23 L 47.87 38.09 L 47.92 37.95 L 47.97 37.81 L 48.02 37.67 L 48.07 37.53 L 48.12 37.39 L 48.17 37.25 L 48.21 37.11 L 48.26 36.97 L 48.30 36.83 L 48.34 36.69 L 48.38 36.54 L 48.42 36.40 L 48.46 36.26 L 48.50 36.11 L 48.53 35.97 L 48.56 35.82 L 48.60 35.68 L 43.30 35.69 L 43.29 35.79 L 43.27 35.89 L 43.26 35.98 L 43.24 36.08 L 43.23 36.18 L 43.21 36.28 L 43.19 36.38 L 43.17 36.47 L 43.15 36.57 L 43.13 36.67 L 43.11 36.76 L 43.09 36.86 L 43.06 36.96 L 43.04 37.05 L 43.01 37.15 L 42.99 37.25 L 42.96 37.34 L 42.93 37.44 L 42.90 37.53 L 42.87 37.63 L 42.84 37.72 L 42.81 37.82 L 42.78 37.91 L 42.75 38.01 L 42.71 38.10 L 42.68 38.19 L 42.64 38.29 L 42.61 38.38 L 42.57 38.47 L 42.53 38.56 L 42.49 38.65 L 42.45 38.75 L 42.41 38.84 L 42.37 38.93 L 42.33 39.02 L 42.29 39.11 L 42.25 39.20 L 42.20 39.29 L 42.16 39.38 L 42.11 39.46 L 42.07 39.55 L 42.02 39.64 L 41.97 39.73 L 41.92 39.81 L 41.87 39.90 L 41.82 39.99 L 41.77 40.07 L 41.72 40.16 L 41.67 40.24 L 41.61 40.33 L 41.56 40.41 L 41.51 40.49 L 41.45 40.57 L 41.40 40.66 L 41.34 40.74 L 41.28 40.82 L 41.22 40.90 L 41.16 40.98 L 41.10 41.06 L 41.04 41.14 L 40.98 41.22 L 40.92 41.30 L 40.86 41.37 L 40.80 41.45 L 40.73 41.53 L 40.67 41.60 L 40.60 41.68 L 40.54 41.75 L 40.47 41.83 L 40.40 41.90 L 40.34 41.97 L 40.27 42.05 L 40.20 42.12 L 40.13 42.19 L 40.06 42.26 L 39.99 42.33 L 39.92 42.40 L 39.85 42.47 L 39.77 42.54 L 39.70 42.60 L 39.63 42.67 L 39.55 42.74 L 39.48 42.80 L 39.40 42.87 L 39.33 42.93 L 39.25 43.00 L 39.17 43.06 L 39.10 43.12 L 39.02 43.18 L 38.94 43.24 L 38.86 43.30 L 38.78 43.36 L 38.70 43.42 L 38.62 43.48 L 38.54 43.54 L 38.46 43.60 L 38.37 43.65 L 38.29 43.71 L 38.21 43.76 L 38.13 43.81 L 38.04 43.87 L 37.96 43.92 L 37.87 43.97 L 37.79 44.02 L 37.70 44.07 L 37.61 44.12 L 37.53 44.17 L 37.44 44.22 L 37.35 44.27 L 37.26 44.31 L 37.18 44.36 L 37.09 44.40 L 37.00 44.45 L 36.91 44.49 L 36.82 44.53 L 36.73 44.57 L 36.64 44.61 L 36.55 44.65 L 36.45 44.69 L 36.36 44.73 L 36.27 44.77 L 36.18 44.81 L 36.09 44.84 L 35.99 44.88 L 35.90 44.91 L 35.81 44.95 L 35.71 44.98 L 35.62 45.01 L 35.52 45.04 L 35.43 45.07 L 35.33 45.10 L 35.24 45.13 L 35.14 45.16 L 35.05 45.19 L 34.95 45.21 L 34.85 45.24 L 34.76 45.26 L 34.66 45.29 L 34.56 45.31 L 34.47 45.33 L 34.37 45.35 L 34.27 45.37 L 34.18 45.39 L 34.08 45.41 L 33.98 45.43 L 33.88 45.44 L 33.78 45.46 L 33.69 45.47 L 33.59 45.49 L 33.49 45.50 L 33.39 45.52 L 33.29 45.53 L 33.19 45.54 L 33.09 45.55 L 32.99 45.56 L 32.89 45.56 L 32.80 45.57 L 32.70 45.58 L 32.60 45.58 L 32.50 45.59 L 32.40 45.59 L 32.30 45.60 L 32.20 45.60 L 32.10 45.60 L 32.00 45.60 L 31.90 45.60 L 31.80 45.60 L 31.70 45.60 L 31.60 45.59 L 31.50 45.59 L 31.40 45.58 L 31.30 45.58 L 31.20 45.57 L 31.11 45.56 L 31.01 45.56 L 30.91 45.55 L 30.81 45.54 L 30.71 45.53 L 30.61 45.52 L 30.51 45.50 L 30.41 45.49 L 30.31 45.47 L 30.22 45.46 L 30.12 45.44 L 30.02 45.43 L 29.92 45.41 L 29.82 45.39 L 29.73 45.37 L 29.63 45.35 L 29.53 45.33 L 29.44 45.31 L 29.34 45.29 L 29.24 45.26 L 29.15 45.24 L 29.05 45.21 L 28.95 45.19 L 28.86 45.16 L 28.76 45.13 L 28.67 45.10 L 28.57 45.07 L 28.48 45.04 L 28.38 45.01 L 28.29 44.98 L 28.19 44.95 L 28.10 44.91 L 28.01 44.88 L 27.91 44.84 L 27.82 44.81 L 27.73 44.77 L 27.64 44.73 L 27.55 44.69 L 27.45 44.65 L 27.36 44.61 L 27.27 44.57 L 27.18 44.53 L 27.09 44.49 L 27.00 44.45 L 26.91 44.40 L 26.82 44.36 L 26.74 44.31 L 26.65 44.27 L 26.56 44.22 L 26.47 44.17 L 26.39 44.12 L 26.30 44.07 L 26.21 44.02 L 26.13 43.97 L 26.04 43.92 L 25.96 43.87 L 25.87 43.81 L 25.79 43.76 L 25.71 43.71 L 25.63 43.65 L 25.54 43.60 L 25.46 43.54 L 25.38 43.48 L 25.30 43.42 L 25.22 43.36 L 25.14 43.30 L 25.06 43.24 L 24.98 43.18 L 24.90 43.12 L 24.83 43.06 L 24.75 43.00 L 24.67 42.93 L 24.60 42.87 L 24.52 42.80 L 24.45 42.74 L 24.37 42.67 L 24.30 42.60 L 24.23 42.54 L 24.15 42.47 L 24.08 42.40 L 24.01 42.33 L 23.94 42.26 L 23.87 42.19 L 23.80 42.12 L 23.73 42.05 L 23.66 41.97 L 23.60 41.90 L 23.53 41.83 L 23.46 41.75 L 23.40 41.68 L 23.33 41.60 L 23.27 41.53 L 23.20 41.45 L 23.14 41.37 L 23.08 41.30 L 23.02 41.22 L 22.96 41.14 L 22.90 41.06 L 22.84 40.98 L 22.78 40.90 L 22.72 40.82 L 22.66 40.74 L 22.60 40.66 L 22.55 40.57 L 22.49 40.49 L 22.44 40.41 L 22.39 40.33 L 22.33 40.24 L 22.28 40.16 L 22.23 40.07 L 22.18 39.99 L 22.13 39.90 L 22.08 39.81 L 22.03 39.73 L 21.98 39.64 L 21.93 39.55 L 21.89 39.46 L 21.84 39.38 L 21.80 39.29 L 21.75 39.20 L 21.71 39.11 L 21.67 39.02 L 21.63 38.93 L 21.59 38.84 L 21.55 38.75 L 21.51 38.65 L 21.47 38.56 L 21.43 38.47 L 21.39 38.38 L 21.36 38.29 L 21.32 38.19 L 21.29 38.10 L 21.25 38.01 L 21.22 37.91 L 21.19 37.82 L 21.16 37.72 L 21.13 37.63 L 21.10 37.53 L 21.07 37.44 L 21.04 37.34 L 21.01 37.25 L 20.99 37.15 L 20.96 37.05 L 20.94 36.96 L 20.91 36.86 L 20.89 36.76 L 20.87 36.67 L 20.85 36.57 L 20.83 36.47 L 20.81 36.38 L 20.79 36.28 L 20.77 36.18 L 20.76 36.08 L 20.74 35.98 L 20.73 35.89 L 20.71 35.79 L 20.70 35.69 Z" fill="var(--amber)"/><line x1="2.5" y1="32" x2="61.5" y2="32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>Orbitals</span></a>
+  <nav id="tabs" aria-label="Sections">
+    <button data-v="earth" class="act">Launches</button>
+    <button data-v="sats">Satellites</button>
+    <button data-v="launch">Launch view</button>
+    <button data-v="hangar">Rockets</button>
+    <button data-v="moon">Moon</button>
+    <button data-v="solar">Solar system</button>
+    <button data-v="learn">How it works</button>
+  </nav>
+  <button id="tourBtn" title="Show the guided tour" aria-label="Guided tour"><span class="tl">Tour</span></button>
+  <button id="themeBtn"></button>
+  <div class="src"><span id="src" class="lamp amber"><span id="srcText">Loading</span></span></div>
+</header>
+
+<!-- LAUNCHES -->
+<main id="views">
+<section class="view act" id="v-earth" aria-labelledby="h-earth"><h2 class="sr-only" id="h-earth">Launches</h2>
+  <aside class="left panel scroll">
+    <div class="sec" id="eNext"></div>
+    <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
+    <div class="sec"><div class="lbl">Show on the globe</div>
+      <div class="switches"><button id="lySat" class="on">Satellite shells</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid" class="on">Latitude and longitude</button></div>
+      <p class="note" id="satSpeedNote">Satellites move at 60× real speed: a low-orbit lap takes about 95 seconds here instead of 95 minutes, and geostationary ones hold still over the equator, as they really do. The ISS marker is its real position, at real speed. Shell density is illustrative; the Satellites tab has the real counts.</p></div>
+  </aside>
+  <aside class="right panel">
+    <div class="sec">
+      <div id="eSeg"><button data-f="up" class="on">Upcoming</button><button data-f="past">Recent</button><button data-f="hist">Milestones</button><button data-f="all">All</button></div>
+      <input id="eQ" class="search" placeholder="Search rocket, company, country or site" aria-label="Search launches">
+      <div class="legend"><span class="lamp amber">Upcoming</span><span class="lamp blue">Flown</span><span class="lamp violet">Milestone</span><span id="eCount" class="lbl"></span></div>
+    </div>
+    <div id="eList" class="scroll rows" role="group" aria-label="Launches" style="flex:1"></div>
+  </aside>
+  <div id="eCoord" aria-live="off"></div>
+  <div id="eCard" class="drawer panel"></div>
+</section>
+
+<!-- SATELLITES -->
+<section class="view" id="v-sats" aria-labelledby="h-sats"><h2 class="sr-only" id="h-sats">Satellites and the ISS</h2>
+  <aside class="left panel scroll" id="issPanel"></aside>
+  <aside class="right panel">
+    <div class="sec" id="commSec"><h3>Signal paths</h3><p class="note" style="margin-top:2px">Watch data move through space.</p>
+      <div class="switches"><div style="display:flex;gap:4px"><button data-cm="starlink" style="flex:1">Internet over Starlink lasers</button><select id="cmPair" aria-label="Route" class="search" style="width:auto;padding:4px"></select></div>
+      <button data-cm="iss">ISS calling Mission Control</button><button data-cm="geo">Satellite TV broadcast</button></div></div>
+    <div class="sec"><h3>Who owns the sky</h3><p class="note" style="margin-top:4px">Big constellations in low Earth orbit. Switch them on and off, or pick one for details.</p></div>
+    <div id="satList" class="scroll rows" role="group" aria-label="Satellite constellations" style="flex:1"></div>
+    <div class="sec"><p class="note" style="margin-top:0" id="satSrcNote">Saved counts: J. McDowell’s satellite catalog (Oct 26 2026), Orbital Radar (Nov 2026), company announcements. Dots are drawn at each constellation’s real altitudes and inclinations; Starlink shows 1 dot per 4 satellites.</p></div>
+  </aside>
+  <div id="satCard" class="drawer panel"></div>
+</section>
+
+<!-- LAUNCH SIM -->
+<section class="view" id="v-launch" aria-labelledby="h-launch"><h2 class="sr-only" id="h-launch">Launch view</h2>
+  <aside class="left panel scroll" id="lHud">
+    <div class="sec">
+      <div class="lbl">Mission clock</div>
+      <div class="readout amber" id="lClock">T−00:10</div>
+      <div class="grid">
+        <div><div class="lbl">Altitude</div><div class="readout" id="lAlt">0 km</div></div>
+        <div><div class="lbl">Speed</div><div class="readout" id="lSpd">0 km/h</div></div>
+        <div><div class="lbl">Downrange</div><div class="readout" id="lDr">0 km</div></div>
+        <div><div class="lbl">Acceleration</div><div class="readout" id="lG">1.0 g</div></div>
+      </div>
+      <div id="lStage" class="lamp go">On the pad</div>
+      <div class="bar"><i id="lBar"></i></div>
+      <p class="note">Simulated ascent based on a typical flight profile. This is not live telemetry.</p>
+    </div>
+    <div class="sec" id="lSys"></div>
+    <div class="sec"><div class="lbl">Altitude against distance downrange</div><canvas id="lProf" width="600" height="220"></canvas></div>
+  </aside>
+  <aside class="right panel" id="lInfo">
+    <div class="sec"><div class="lbl" id="lWho"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div></div>
+    <div class="sec"><div class="lbl">What’s happening now</div><div id="lNow"></div></div>
+    <div class="lbl" style="padding:10px 14px 4px">Flight events</div>
+    <div id="lLog" class="scroll" style="flex:1"></div>
+  </aside>
+  <div id="lCtl" class="panel">
+    <button id="lRestart" class="go">Restart</button><span class="sep"></span>
+    <button data-w="1">1×</button><button data-w="5">5×</button><button data-w="10" class="on">10×</button><button data-w="25">25×</button><span class="sep"></span>
+    <button data-c="chase" class="on">Chase</button><button data-c="pad">Pad camera</button><button data-c="side">Side</button><button data-c="free">Free look</button><button data-c="cockpit">Cockpit</button><span class="sep"></span>
+    <button id="lSound" aria-pressed="false">Sound off</button><button id="lToHangar">Inspect the rocket</button>
+  </div>
+  <div id="lFlash"></div>
+  <div id="cockpit" aria-label="Cockpit instruments">
+    <div class="win"><div class="strut" style="left:33%"></div><div class="strut" style="left:66%"></div>
+      <div class="hud"><span>MET <b id="ckMet" class="num">T−00:10</b></span><span>DOWNRANGE <b id="ckDr" class="num">0 km</b></span></div></div>
+    <div class="dash">
+      <div class="scr"><div class="sh">ATTITUDE · SPEED m/s · ALT km</div><div class="adiwrap"><div id="ckSpd" class="tape"></div><div id="ckAdi"></div><div id="ckAlt" class="tape"></div></div></div>
+      <div class="scr"><div class="sh" id="ckEngTitle">ENGINES</div><div id="ckEng"></div><div class="sh2" id="ckEngState"></div>
+        <div class="thr"><div class="thrbar"><i id="ckThrBar"></i></div><div><b id="ckThr" class="num">0%</b><br><span class="dim">THROTTLE</span></div></div></div>
+      <div class="scr"><div class="sh">PROPELLANT</div><div id="ckProp"></div><div class="sh" style="margin-top:8px">ACCELERATION</div>
+        <div class="gm"><div class="gbar"><i id="ckGfill"></i></div><b id="ckG" class="num">1.0 g</b></div></div>
+      <div class="scr"><div class="sh">EVENTS</div><div id="ckAnn" class="annGrid"></div>
+        <div class="sh" style="margin-top:8px">COMMS</div><div id="ckCom1" class="cv">Launch control</div><div id="ckCom2" class="dim"></div>
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-top:4px"><span id="ckBars" class="bars"></span><span id="ckRate" class="num dim"></span></div></div>
+    </div>
+  </div>
+  <div id="lBig"></div>
+  <div id="lToast" class="panel"></div>
+</section>
+
+<!-- HANGAR -->
+<section class="view" id="v-hangar" aria-labelledby="h-hangar"><h2 class="sr-only" id="h-hangar">Rocket hangar</h2>
+  <aside class="left panel"><div class="sec"><h3>Rocket hangar</h3><p class="note" style="margin-top:2px">Heights are to scale with each other.</p></div><div class="scroll rows" id="hRows" role="group" aria-label="Rockets" style="flex:1"></div></aside>
+  <aside class="right panel scroll" id="hSpec"></aside>
+  <div id="hCtl" class="panel"><button id="hParts" class="on">Part labels</button><button id="hXray">See inside</button><button id="hExplode">Separate the stages</button><button id="hLineup">Line them all up</button><button id="hFly" class="go">Launch it</button></div>
+</section>
+
+<!-- MOON -->
+<section class="view" id="v-moon" aria-labelledby="h-moon"><h2 class="sr-only" id="h-moon">The Moon</h2>
+  <aside class="left panel scroll" id="mFacts">
+    <div class="sec"><h3>Twelve people have walked on the Moon</h3>
+      <p style="margin-top:8px;font-size:12.5px">All of them on Apollo 11 to 17, between 1969 and 1972. Nobody went back for 54 years, until Artemis II flew four astronauts around the Moon in April 2026: 695,081 miles in 9 days, 1 hour and 32 minutes.</p>
+      <p style="margin-top:8px;font-size:12.5px">Artemis III (late 2027) will practise docking with the new landers in Earth orbit. The first Artemis landing is now Artemis IV, planned for 2028.</p></div>
+    <div class="sec"><div class="legend" style="margin-top:0;flex-direction:column;gap:6px"><span class="lamp amber">Crewed landing</span><span class="lamp blue">Robotic lander</span><span class="lamp red">Upcoming target</span></div></div>
+  </aside>
+  <aside class="right panel"><div class="sec"><h3>Soft landings</h3><p class="note" style="margin-top:2px">Pick one to fly there. Far-side sites sit behind the Moon.</p></div><div class="scroll rows" id="mList" role="group" aria-label="Landing sites" style="flex:1"></div></aside>
+  <div id="mCard" class="drawer panel"></div>
+</section>
+
+<!-- SOLAR -->
+<section class="view" id="v-solar" aria-labelledby="h-solar"><h2 class="sr-only" id="h-solar">Solar system</h2>
+  <aside class="left panel scroll" id="sOdo">
+    <div class="sec"><div class="lbl">Voyager 1, distance from Earth</div>
+      <div class="readout small" id="sV1">—</div><div class="lbl" style="margin-top:4px" id="sV1b"></div>
+      <p style="margin-top:8px;font-size:12.5px">Launched in 1977. On November 18, 2026 it became the first spacecraft one light-day from Earth, so a radio signal now takes over 24 hours each way.</p>
+      <p class="note">Planet positions are computed for right now (VSOP87). Spacecraft positions come from NASA JPL Horizons. Distances use a square-root scale so the outer planets fit on screen.</p></div>
+  </aside>
+  <aside class="right panel"><div class="sec"><h3>Planets and spacecraft</h3></div><div class="scroll rows" id="sList" role="group" aria-label="Planets and spacecraft" style="flex:1"></div></aside>
+  <div id="sCard" class="drawer panel"></div>
+</section>
+</main>
+
+<!-- LEARN -->
+<div id="learn"><div id="learnBg"></div><div class="box panel scroll">
+  <button class="x" id="learnX">Close</button>
+  <h2>How getting to orbit works</h2>
+  <div class="phys">
+    <div><b>7.8 km/s</b><span>speed needed to stay in low orbit, about 28,000 km/h</span></div>
+    <div><b>11.2 km/s</b><span>escape velocity from Earth’s surface</span></div>
+    <div><b>~100 km</b><span>the Kármán line, a common definition of where space starts</span></div>
+    <div><b>~90%</b><span>of a rocket’s liftoff mass is propellant</span></div>
+  </div>
+  <p class="intro">Getting to orbit is mostly about going sideways very fast. A rocket climbs straight up to get out of the thick lower atmosphere, then tips over in what’s called the gravity turn and spends most of its fuel building horizontal speed. Once it moves sideways fast enough, it keeps falling around Earth instead of back onto it. The rocket equation, Δv = Isp · g₀ · ln(m₀/m_f), shows why rockets use stages: throwing away empty tanks makes what’s left far more efficient.</p>
+  <div class="cols" id="gloss"></div>
+</div></div>
+<div id="tip"></div>
+
+<!-- Libraries are self-hosted (public/vendor) so no third-party server can change the code this page runs -->
+<script src="/vendor/three-r128.min.js"></script>
+<script src="/vendor/three-r128-OrbitControls.js"></script>
+<script src="/vendor/astronomy-engine-2.1.19.min.js"></script>
+<script src="/vendor/satellite-5.0.0.min.js"></script>
+<script src="/js/app.09782b0ab9.js"></script>
+</body>
+</html>

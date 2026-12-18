@@ -5,9 +5,12 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+# This job only reads public URLs, so it gets no access to the repository at all.
+permissions: {}
 jobs:
   warm:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Request each feed
         run: |

@@ -155,17 +155,20 @@ VIEWS.sats = (()=>{
       <p class="note">${live?'Live from Launch Library 2, updated '+ago(live.at)+'. Hover a name for their photo.':'Saved list. Live crew data could not be reached from here.'}</p>`;
     crewPeople=people; }
   // Hover (or focus, or tap) a crew member to see who they are.
-  let crewPeople=[]; const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let crewPeople=[]; // esc() comes from safe.js
   const crewCardEl=document.createElement('div'); crewCardEl.id='crewCard'; crewCardEl.className='crewcard panel'; crewCardEl.setAttribute('role','tooltip'); document.body.appendChild(crewCardEl);
   function showCard(row){ const p=crewPeople[+row.dataset.i]; if(!p) return;
     const initials=p.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('');
     const role=p.role? p.role : p.saved&&/commander/i.test(p.agency)? 'Commander' : '';
-    crewCardEl.innerHTML=`${p.photo? `<img src="${esc(p.photo.url)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ini',textContent:'${esc(initials)}'}))">` : `<div class="ini" aria-hidden="true">${esc(initials)}</div>`}
+    crewCardEl.innerHTML=`${p.photo&&/^https:\/\//i.test(p.photo.url||'')? `<img src="${esc(p.photo.url)}" alt="${esc(p.name)}" referrerpolicy="no-referrer">` : `<div class="ini" aria-hidden="true">${esc(initials)}</div>`}
       <div class="cc-body"><b>${esc(p.name)}</b>
       ${role?`<span>${esc(role)}</span>`:''}
       <span>${esc(p.agencyName||p.agency.replace(/, commander$/i,''))}</span>
       ${p.nationality?`<span>${esc(p.nationality)}</span>`:''}
       ${p.photo? `<small>${p.photo.credit?'Photo: '+esc(p.photo.credit):'Photo via Launch Library 2'}${p.photo.license&&!/^unknown$/i.test(p.photo.license)?' · '+(p.photo.licenseUrl?`<a href="${esc(p.photo.licenseUrl)}" target="_blank" rel="noopener">${esc(p.photo.license)}</a>`:esc(p.photo.license)):''}</small>` : `<small>${p.saved?'No photo in the saved list.':'No photo published for this astronaut.'}</small>`}</div>`;
+    const img=crewCardEl.querySelector('img'); if(img) img.addEventListener('error',()=>img.replaceWith(Object.assign(document.createElement('div'),{className:'ini',textContent:initials})),{once:true});
+    // license link must be a real web address
+    crewCardEl.querySelectorAll('a[href]').forEach(a=>{ if(!/^https?:\/\//i.test(a.getAttribute('href'))) a.removeAttribute('href'); });
     const r=row.getBoundingClientRect(); crewCardEl.style.display='block';
     const h=crewCardEl.offsetHeight, w=crewCardEl.offsetWidth; let x=r.right+10, y=r.top+r.height/2-h/2;
     if(x+w>innerWidth-8) x=Math.max(8,r.left); if(x===r.left) y=r.bottom+8;

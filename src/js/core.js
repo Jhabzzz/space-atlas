@@ -15,7 +15,7 @@ const clock = new THREE.Clock();
 
 function ll2v(lat, lon, r=1){ const phi=(90-lat)*Math.PI/180, th=(lon+180)*Math.PI/180;
   return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(th), r*Math.cos(phi), r*Math.sin(phi)*Math.sin(th)); }
-function flag(cc){ return cc? `<span class="cc">${cc.slice(0,2).toUpperCase()}</span>`:''; }
+function flag(cc){ cc=String(cc||'').replace(/[^A-Za-z]/g,''); return cc? `<span class="cc">${cc.slice(0,2).toUpperCase()}</span>`:''; }
 function fmtCd(ms){ const neg=ms<0; ms=Math.abs(ms); const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
   const p=n=>String(n).padStart(2,'0'); return (neg?'T+ ':'T− ')+(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(s); }
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -97,6 +97,7 @@ async function loadData(){ let got=null;
     got.up=got.up.filter(l=>!done(l)); got.past=flown.filter(l=>!seen.has(l.mission+l.net)).concat(got.past).sort((a,b)=>Date.parse(b.net)-Date.parse(a.net));
     DATA.up=got.up; DATA.past=got.past; LIVE.launches=got.at; LIVE.mirror=!!got.mirror; }
   else if(!LIVE.launches){ DATA.up=UPCOMING; DATA.past=PAST; }
+  DATA.up=DATA.up.map(cleanLaunch); DATA.past=DATA.past.map(cleanLaunch);   // see safe.js
   DATA.up.forEach(l=>l.kind='up'); DATA.past.forEach(l=>l.kind='past'); renderSource(); }
 function ago(iso){ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'just now': m<60? m+' min ago' : m<48*60? Math.round(m/60)+' h ago' : Math.round(m/1440)+' days ago'; }
 function renderSource(){ const s=$('src'), got=!!LIVE.launches, fresh=got&&!LIVE.mirror&&(Date.now()-Date.parse(LIVE.launches))<=60*6e4;

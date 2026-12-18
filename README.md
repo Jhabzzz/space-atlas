@@ -52,7 +52,7 @@ Limits, stated plainly: the black hole does not spin (no Kerr frame dragging); t
 
 ### Engineering notes
 
-- **Single-file build.** `build.py` concatenates `src/` into `index.html`. No bundler, no framework: the whole app is about 167 KB gzipped plus three.js from a CDN.
+- **Simple build.** `scripts/build.py` joins `src/` into one script, `public/js/app.<hash>.js`, and writes `public/index.html`. No bundler, no framework; libraries are self-hosted in `public/vendor/`.
 - **Country lookup.** Natural Earth 1:50m borders, simplified and stored as per-ring coordinate deltas (47 KB gzipped instead of 107 KB as base64). A point-in-polygon test with bounding-box rejection names the place under the cursor, with a 30 km coastline tolerance so coastal launch pads aren't reported as ocean.
 - **Caching.** API responses are cached at Vercel's CDN with `stale-while-revalidate`, which keeps the free Launch Library 2 tier (15 requests/hour) well within limits however many people visit.
 - **Fonts.** Self-hosted WOFF2 (no third-party font requests). B612, designed for Airbus cockpit displays, for the interface and data; Instrument Serif for display type.
@@ -75,28 +75,56 @@ All text pairings pass WCAG AA (4.5:1). Motion uses 150 / 250 / 400 ms tokens. T
 
 ![Logo concepts](docs/screenshots/logo-concepts.jpg)
 
+## Project layout
+
+```
+api/        Live data endpoints (Vercel serverless functions) → /api/launches, /api/iss, /api/sats, /api/craft
+  _lib/     Shared protection used by every endpoint
+src/        App source: shell.html (page) + js/ (one file per view) + components/ (black hole, shader)
+public/     Exactly what the website serves; index.html and js/app.<hash>.js are built, vendor/ holds libraries
+data/       Build inputs: saved launch snapshot, land and country borders
+scripts/    build.py (builds the site), make_brand.py (logos), build-countries.mjs (borders)
+brand/      Logo and icon sources
+tests/      Playwright smoke tests
+docs/       Screenshots for this README
+.github/    Daily data snapshot, 10-minute keep-warm, Dependabot
+```
+
+Every folder has its own README explaining what's in it.
+
 ## Develop
 
 ```bash
-python3 build.py      # rebuild index.html from src/
-vercel dev            # serve the page and /api locally
+python3 scripts/build.py   # rebuild public/ from src/ and data/
+vercel dev                 # serve the page and /api locally
 ```
 
 ### Tests
 
 ```bash
 pip install playwright && playwright install chromium
-python3 -m http.server 8765 &          # or vercel dev
+python3 -m http.server 8765 -d public &   # or vercel dev
 python3 tests/smoke.py http://127.0.0.1:8765/ --shots /tmp/shots
 ```
 
 The smoke suite checks the homepage at eight widths (1920 to 360 px) for overflow, touch-target size and script errors; keyboard entry; both homepage buttons; every view; theme switching; failed data feeds (the status must not claim "live"); reduced motion; and a browser without WebGL.
+
+## Security
+
+- **Outside data can't become code.** Everything from Launch Library 2 is cleaned on arrival (`src/js/safe.js`): angle brackets and control characters are removed, so no HTML tag can form, and other text is escaped where it is inserted.
+- **Strict Content Security Policy** (`vercel.json`): scripts may only come from this site, no `eval`, no inline scripts or event handlers, no plugins, and the page can't be framed by another site. The app's JavaScript is a separate file for this reason.
+- **No third-party code at runtime.** three.js, satellite.js and Astronomy Engine are self-hosted in `public/vendor/`.
+- **Other headers:** HSTS, `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy and a Permissions-Policy that turns off camera, microphone and location.
+- **APIs are read-only and can't be used to flood the sources:** GET/HEAD only, and query strings are redirected away so the CDN cache can't be bypassed (`api/_lib/guard.js`).
+- **No secrets.** The site uses only public, keyless data sources; there is nothing to steal from the repo.
+- **CI:** workflows run with least privilege (keep-warm has no repo access), the checkout action is pinned to an exact commit, and Dependabot watches for updates.
 
 ## Data sources and credits
 
 - Launches and ISS crew: [The Space Devs, Launch Library 2](https://thespacedevs.com/llapi)
 - Orbital elements and constellation counts: [CelesTrak](https://celestrak.org)
 - Country borders: [Natural Earth](https://www.naturalearthdata.com) via [world-atlas](https://github.com/topojson/world-atlas)
+- Spacecraft positions: [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) · Planet positions: [Astronomy Engine](https://github.com/cosinekitty/astronomy)
 - SGP4: [satellite.js](https://github.com/shashwatak/satellite-js) · 3D: [three.js](https://threejs.org)
 - Fonts: [B612](https://github.com/polarsys/b612) (OFL) and [Instrument Serif](https://github.com/Instrument/instrument-serif) (OFL)
 

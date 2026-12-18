@@ -1,5 +1,7 @@
+// Builds data/countries.js (country borders). One-off: npm i world-atlas topojson-client topojson-simplify d3-geo, then node scripts/build-countries.mjs
+import {fileURLToPath} from 'url'; import path from 'path'; process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)),'..','data'));
 import fs from 'fs'; import * as topo from 'topojson-client'; import * as simp from 'topojson-simplify'; import * as d3 from 'd3-geo';
-const t=JSON.parse(fs.readFileSync('node_modules/world-atlas/countries-50m.json'));
+const t=JSON.parse(fs.readFileSync('../node_modules/world-atlas/countries-50m.json'));
 const ps=simp.presimplify(t); const s=simp.simplify(ps, +process.argv[2]||0.01);
 const fc=topo.feature(s,s.objects.countries); const full=topo.feature(t,t.objects.countries);
 const out=[];

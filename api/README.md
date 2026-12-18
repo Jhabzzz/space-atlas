@@ -1,0 +1,14 @@
+# api/ — live data endpoints
+
+Each file here becomes a serverless function on Vercel at `/api/<name>`. They fetch public space data,
+trim it, and let Vercel's CDN cache it so visitors never hit the sources directly.
+
+| File | URL | Source | Cached |
+|---|---|---|---|
+| `launches.js` | `/api/launches` | Launch Library 2 (The Space Devs), mirror as backup | 10 min |
+| `iss.js` | `/api/iss` | CelesTrak (ISS orbit) + Launch Library 2 (crew) | 30 min |
+| `sats.js` | `/api/sats` | CelesTrak satellite counts | 6 h |
+| `craft.js` | `/api/craft` | NASA JPL Horizons (spacecraft positions) | 1 h |
+| `_lib/guard.js` | (not an endpoint) | Shared protection: GET only, no cache-busting query strings, safe headers | |
+
+Failures are never cached, so one bad answer can't replace good data.

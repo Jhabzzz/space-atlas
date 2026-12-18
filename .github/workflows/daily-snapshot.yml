@@ -1,4 +1,4 @@
-# Once a day, save the current live launch data into data/snapshot.json and rebuild index.html.
+# Once a day, save the current live launch data into data/snapshot.json and rebuild the site (public/).
 # The snapshot is what the site falls back to if live data can't be reached, so this keeps
 # the fallback no more than a day old. The commit also triggers a fresh Vercel deploy.
 name: Daily launch data snapshot
@@ -11,8 +11,9 @@ permissions:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2, pinned to an exact commit
       - name: Fetch live launches
         run: |
           set -e
@@ -27,12 +28,12 @@ jobs:
           print(f"Saved {len(up)} upcoming and {len(past)} recent launches from {j['source']}")
           PY
       - name: Rebuild page
-        run: python3 build.py
+        run: python3 scripts/build.py
       - name: Commit if anything changed
         run: |
           git config user.name "Jhabzzz"
           git config user.email "196982011+Jhabzzz@users.noreply.github.com"
-          git add data/snapshot.json index.html
+          git add -A data/snapshot.json public/index.html public/js
           if git diff --cached --quiet; then echo "No changes today"; exit 0; fi
           git commit -m "Daily launch data snapshot $(date -u +%Y-%m-%d)"
           git push

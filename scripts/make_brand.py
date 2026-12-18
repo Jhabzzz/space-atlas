@@ -1,3 +1,4 @@
+import os; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','brand'))  # writes into brand/
 """Generates the Orbitals logo, wordmark, favicon and concept sheet.
 Run: python3 brand/make_brand.py  (needs fonttools, brotli, cairosvg; font from @fontsource/instrument-serif)"""
 import math, io, sys

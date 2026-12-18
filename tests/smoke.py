@@ -3,7 +3,7 @@
 Usage:
   python3 tests/smoke.py [base_url] [--chrome /path/to/chrome] [--shots dir]
 
-base_url defaults to http://127.0.0.1:8765/ (serve the repo root with any static server,
+base_url defaults to http://127.0.0.1:8765/ (serve the public/ folder with any static server,
 plus mock files under /api/ if you want "live" data offline). Exits non-zero on failure.
 """
 import asyncio, sys, os
@@ -22,7 +22,8 @@ def check(cond, msg):
     if not cond: failures.append(msg)
 
 async def open_page(browser, w=1440, h=900, **ctx):
-    c = await browser.new_context(viewport={'width': w, 'height': h}, **ctx)
+    # bypass_csp: Playwright's own helpers use eval, which the site's Content Security Policy forbids
+    c = await browser.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **ctx)
     p = await c.new_page(); p.errors = []
     p.on('pageerror', lambda e: p.errors.append(str(e)))
     await p.goto(BASE, wait_until='domcontentloaded')
@@ -90,7 +91,7 @@ async def main():
 
         print('No WebGL')
         b2 = await pw.chromium.launch(executable_path=CHROME, args=['--disable-webgl', '--disable-3d-apis'])
-        c = await b2.new_context(); p = await c.new_page(); await p.goto(BASE, wait_until='domcontentloaded'); await p.wait_for_timeout(1500)
+        c = await b2.new_context(bypass_csp=True); p = await c.new_page(); await p.goto(BASE, wait_until='domcontentloaded'); await p.wait_for_timeout(1500)
         check(await p.locator('#nogl').is_visible(), 'explains that WebGL is needed instead of showing a blank page')
         await b2.close()
 
