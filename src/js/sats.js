@@ -24,7 +24,7 @@ async function fetchSatCounts(){ try{ const j=await getJSON('/api/sats',15000); 
     CONSTELLATIONS.forEach(c=>{ const n=j.counts[c.id]; if(n){ c.count=n.toLocaleString(); c.countNote=`tracked in orbit by CelesTrak, ${day} (includes satellites still raising or lowering their orbits)`; c.live=true; } });
     if(j.counts.active){ STATS[0]={v:j.counts.active.toLocaleString(),k:'Active satellites',s:'CelesTrak live list, '+day}; }
     if(j.counts.starlink){ STATS[1]={v:j.counts.starlink.toLocaleString(),k:'of them Starlink',s:'tracked by CelesTrak, '+day}; }
-    const sn=$('satSrcNote'); if(sn) sn.innerHTML=`Live counts from CelesTrak, updated ${ago(j.fetchedAt)}. CelesTrak counts every catalogued satellite of a constellation in orbit, so totals can run a little above “working” figures. Dots are drawn at each constellation’s real altitudes and inclinations; Starlink shows 1 dot per 4 satellites.`;
+    const sn=$('satSrcNote'); if(sn) sn.innerHTML=`Live counts from CelesTrak, updated ${ago(j.fetchedAt)}. `;
     VIEWS.sats.renderList&&VIEWS.sats.renderList(); VIEWS.earth.renderStats&&VIEWS.earth.renderStats(); }catch(e){} }
 // ISS state at a date: geodetic + velocity (km/s) + position in our globe frame (unit = Earth radius)
 function issAt(date){ if(!ISS_SATREC) return null; const pv=satellite.propagate(ISS_SATREC,date); if(!pv||!pv.position) return null;
@@ -294,7 +294,7 @@ VIEWS.sats = (()=>{
           const O=$('issOver'); const pl=GEO.placeAt(state.lat,state.lon); O.className='lamp '+(pl.water?'blue':'go'); O.textContent= pl.water?'Over the '+pl.name : 'Over '+pl.name.replace(/^Coast of /,'the coast of ');
           const revEpoch=+ISS_TLE[1].slice(63,68); const revs=revEpoch+Math.floor((simTime-ISS_EPOCH)/(864e5/15.4955));
           $('issRev').textContent=`Orbit number ${revs.toLocaleString()} since launch in 1998`;
-          const km=visCircle(state.lat,state.lon,state.h); $('issVisNote').textContent=`Anyone within about ${Math.round(km).toLocaleString()} km of the point below it can see the station above 10° elevation, when the sky is dark and the ISS is sunlit.`;
+          const km=visCircle(state.lat,state.lon,state.h); $('issVisNote').textContent=`Visible from about ${Math.round(km).toLocaleString()} km around, after dusk or before dawn.`;
           const live=warp===1; const lv=$('issLive'); lv.className='lamp '+(live?'live':'amber'); lv.textContent= live?'Live position':`Fast-forward ${warp}×`;
           $('satClock').textContent=new Date(simTime).toISOString().slice(0,19).replace('T',' ')+' UTC';
           $('issSrc').textContent=`Position computed with SGP4 from ${ISS_TLE_LIVE?'a fresh':'a saved'} NORAD element set (epoch ${ISS_EPOCH.toISOString().slice(0,16).replace('T',' ')} UTC). The ISS model is drawn about 5,700 times larger than life so you can see it.`; } }

@@ -68,7 +68,7 @@ VIEWS.earth = (()=>{
   // Orbital elements come from CelesTrak (/api/tle); a Web Worker runs SGP4 for all of them once a
   // second, in real time. Colours: Starlink, other low orbit, navigation (GPS etc.), geostationary.
   const satLayer=new THREE.Group(); scene.add(satLayer);
-  const SAT_COL={S:[.82,.88,.98],L:[.55,.75,1],M:[.45,.9,.6],G:[1,.78,.35],O:[.85,.6,1]};
+  const SAT_COL={S:[.5,.56,.7],L:[.55,.75,1],M:[.55,.75,1],G:[.55,.75,1],O:[.55,.75,1]};
   const satDot=(()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); const g=x.createRadialGradient(16,16,0,16,16,16); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.45,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); })();
   let satPts=null, satWorker=null, satBusy=false, satLast=0, satState='idle';
   const SAT_COUNTS={S:0,L:0,M:0,G:0,O:0};
@@ -78,8 +78,9 @@ VIEWS.earth = (()=>{
       const pos=new Float32Array(n*3), col=new Float32Array(n*3);
       for(let i=0;i<n;i++){ const k=SAT_COL[j.cls[i]]?j.cls[i]:'O'; SAT_COUNTS[k]++; col.set(SAT_COL[k],i*3); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
-      satPts=new THREE.Points(g,new THREE.PointsMaterial({size:4.2*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,map:satDot,transparent:true,opacity:.95,depthWrite:false,alphaTest:.05}));
+      satPts=new THREE.Points(g,new THREE.PointsMaterial({size:2.6*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,map:satDot,transparent:true,opacity:.95,depthWrite:false,alphaTest:.05}));
       satPts.frustumCulled=false; satLayer.add(satPts);
+      STATS[0]={v:n.toLocaleString(),k:'Active satellites',s:'CelesTrak'}; STATS[1]={v:SAT_COUNTS.S.toLocaleString(),k:'of them Starlink',s:'CelesTrak'}; renderStats();
       { const L=j.tle.split('\n'); for(let i=0;i+1<L.length;i+=2) if(L[i].slice(2,7).trim()==='48274'){ try{ tgRec=satellite.twoline2satrec(L[i],L[i+1]); }catch(e){} break; } }
       satWorker=new Worker('__SATWORKER__');
       satWorker.onmessage=e=>{ const m=e.data; if(m.type==='ready'){ satState='live'; renderLegend(); tickSats(true); }
@@ -90,10 +91,10 @@ VIEWS.earth = (()=>{
   function tickSats(force){ if(!satWorker||satState!=='live'||satBusy||!satLayer.visible) return; const now=Date.now(); if(!force&&now-satLast<1000) return; satLast=now; satBusy=true; satWorker.postMessage({type:'tick',t:now}); }
   // legend: what the colours mean, how many there are, and that it's live
   function renderLegend(){ const el=$('eLegend'); if(!el) return; const f=v=>v.toLocaleString();
-    const sats = satState==='live'? `<li><i style="--c:#d1e0fa"></i>Starlink <b>${f(SAT_COUNTS.S)}</b></li><li><i style="--c:#8cbfff"></i>Other low-orbit satellites <b>${f(SAT_COUNTS.L)}</b></li><li><i style="--c:#73e69a"></i>Navigation (GPS, Galileo…) <b>${f(SAT_COUNTS.M)}</b></li><li><i style="--c:#ffc759"></i>Geostationary <b>${f(SAT_COUNTS.G)}</b></li>`
+    const sats = satState==='live'? `<li><i style="--c:#808fb3"></i>Starlink <b>${f(SAT_COUNTS.S)}</b></li><li><i style="--c:#8cbfff"></i>Other satellites <b>${f(SAT_COUNTS.L+SAT_COUNTS.M+SAT_COUNTS.G+SAT_COUNTS.O)}</b></li>`
       : satState==='loading'? '<li class="dim">Loading live satellites…</li>' : satState==='error'? '<li class="dim">Live satellites unavailable right now</li>' : '';
-    el.innerHTML=`<ul><li><i class="pin" style="--c:#f2a516"></i>Upcoming launch</li><li><i class="pin" style="--c:#3f7fd1"></i>Recent launch</li><li><i class="pin" style="--c:#9a6fd0"></i>Historic milestone</li><li><i style="--c:#ff5a46"></i>ISS and Tiangong, live</li>${sats}</ul>
-      <p>Everything moves in real time. Day and night are shown as they are right now.</p>`; }
+    el.innerHTML=`<ul><li><i class="pin" style="--c:#f2a516"></i>Upcoming launch</li><li><i class="pin" style="--c:#3f7fd1"></i>Recent launch</li><li><i class="pin" style="--c:#9a6fd0"></i>Milestone</li><li><i style="--c:#ff5a46"></i>Space stations</li>${sats}</ul>
+`; }
   // ring labels
   // stations
   const stations=new THREE.Group(); scene.add(stations);
@@ -153,8 +154,8 @@ VIEWS.earth = (()=>{
     return d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   function renderList(){ const el=$('eList'); $('eCount').textContent=list.length+' listed';
     el.innerHTML=list.map((l,i)=>{ const s=stat(l), ms=new Date(l.net)-Date.now(); const cd = l.kind==='up'&&ms>0&&l.status!=='TBD';
-      return `<div class="row ${selected===l?'sel':''}" data-i="${i}">${photo(l.image,'','thumb')}<div class="main"><div class="t1">${l.rocket}, ${l.provider}</div><div class="t2">${l.mission}</div>
-      <div class="t3">${flag(l.cc)}${l.site}</div><div class="t3">${when(l)}</div>${cd?`<div class="cd" data-cd="${i}">${fmtCd(ms)}</div>`:''}</div>${lampOf(s)}</div>`; }).join('') || '<div style="padding:20px 14px;color:var(--ink-2)">Nothing matches that search. Try a rocket name like Falcon, or a country code like CN.</div>'; }
+      return `<div class="row ${selected===l?'sel':''}" data-i="${i}">${photo(l.image,'','thumb')}<div class="main"><div class="t2">${l.mission}</div><div class="t1">${l.rocket} · ${shortProv(l.provider)}</div>
+      <div class="t3">${flag(l.cc)}${shortSite(l.site)}</div>${cd?`<div class="cd" data-cd="${i}">${fmtCd(ms)}</div>`:`<div class="t3">${when(l)}</div>`}</div>${lampOf(s)}</div>`; }).join('') || '<div style="padding:20px 14px;color:var(--ink-2)">Nothing matches that search. Try a rocket name like Falcon, or a country code like CN.</div>'; }
   $('eList').addEventListener('click',e=>{ const it=e.target.closest('.row'); if(it) select(list[+it.dataset.i]); });
   $('eQ').addEventListener('input',e=>{ query=e.target.value.toLowerCase().trim(); refresh(); });
   document.querySelectorAll('#eSeg button').forEach(b=>b.onclick=()=>{ filter=b.dataset.f; document.querySelectorAll('#eSeg button').forEach(x=>x.classList.toggle('on',x===b)); refresh(); });
@@ -162,11 +163,12 @@ VIEWS.earth = (()=>{
   function nextLaunch(){ const now=Date.now(); return DATA.up.filter(l=>new Date(l.net)>now-15*6e4&&l.status!=='TBD'&&l.status!=='Success').sort((a,b)=>new Date(a.net)-new Date(b.net))[0]; }
   function renderNext(){ const n=nextLaunch(); if(!n){ $('eNext').style.display='none'; return; }
     const live = new Date(n.net)<=Date.now();
-    $('eNext').innerHTML=`<div class="lbl">${live?'Launching now':'Next launch anywhere on Earth'}</div><div class="readout amber" id="eNextCd">${fmtCd(new Date(n.net)-Date.now())}</div>
-      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket}, ${n.provider}</div><div class="lbl" style="margin-top:2px">${flag(n.cc)}${n.site}</div>${photo(n.image||rocketPhoto(rocketKey(n.rocket)),n.rocket+', '+n.mission)}
+    $('eNext').innerHTML=`<div class="lbl">${live?'Launching now':'Next launch'}</div><div class="readout amber" id="eNextCd">${fmtCd(new Date(n.net)-Date.now())}</div>
+      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket} · ${flag(n.cc)}${shortSite(n.site)}</div>${photo(n.image||rocketPhoto(rocketKey(n.rocket)),n.rocket+', '+n.mission)}
       <button id="eNextGo" style="margin-top:8px">Show on the globe</button>`;
     $('eNextGo').onclick=()=>select(n); }
-  function renderStats(){ $('eStatGrid').innerHTML=STATS.map(s=>`<div><div class="v">${s.v}</div><div class="k">${s.k}</div><div class="s">${s.s}</div></div>`).join(''); }
+  // four headline numbers; the source of each is in its tooltip
+  function renderStats(){ $('eStatGrid').innerHTML=[0,1,3,5].map(i=>STATS[i]).filter(Boolean).map(s=>`<div title="${s.s}"><div class="v">${s.v}</div><div class="k">${s.k}</div></div>`).join(''); }
   renderStats();
 
   let fly=null;

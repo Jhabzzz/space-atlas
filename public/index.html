@@ -18,7 +18,7 @@
 <link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Start downloading the big scripts right away, in parallel with the page -->
 <link rel="preload" href="/vendor/three-r128.min.js" as="script">
-<link rel="preload" href="/js/app.fb1df90725.js" as="script">
+<link rel="preload" href="/js/app.ff0767542b.js" as="script">
 <style>
 /* Inter and Space Grotesk are self-hosted (latin subset, SIL Open Font License) so no third-party request blocks the first paint */
 @font-face{font-family:'Inter';src:url(/fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -406,12 +406,11 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <main id="views">
 <section class="view act" id="v-earth" aria-labelledby="h-earth"><h2 class="sr-only" id="h-earth">Launches</h2>
   <aside class="left panel scroll">
-    <div class="sec intro-hint"><p>A live map of rocket launches around the world. Amber pins are launches coming up, blue pins flew recently. The dots in orbit are real satellites, where they are right now.</p><p class="note">Drag to turn the globe, scroll to zoom, click a pin for details.</p></div>
+    <div class="sec intro-hint"><p>Live rocket launches and satellites. Click a pin to see what's launching.</p></div>
     <div class="sec" id="eNext"></div>
-    <div class="sec"><h3>The orbital picture, 2026</h3><div class="statgrid" id="eStatGrid"></div></div>
+    <div class="sec"><h3>Right now</h3><div class="statgrid" id="eStatGrid"></div></div>
     <div class="sec"><div class="lbl">Show on the globe</div>
-      <div class="switches"><button id="lySat" class="on">Satellites, live</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid">Latitude and longitude</button></div>
-      <p class="note" id="satSpeedNote">Everything on this globe moves at real speed. Each satellite is computed from its latest orbital elements (CelesTrak), so a low-orbit satellite takes about 95 minutes to circle the Earth, just as it really does.</p></div>
+      <div class="switches"><button id="lySat" class="on">Satellites, live</button><button id="lyStn" class="on">Space stations</button><button id="lyGeo" class="on">Place names</button><button id="lyGrid">Latitude and longitude</button></div></div>
   </aside>
   <aside class="right panel">
     <div class="sec">
@@ -430,12 +429,12 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <section class="view" id="v-sats" aria-labelledby="h-sats"><h2 class="sr-only" id="h-sats">Satellites and the ISS</h2>
   <aside class="left panel scroll" id="issPanel"></aside>
   <aside class="right panel">
-    <div class="sec" id="commSec"><h3>Signal paths</h3><p class="note" style="margin-top:2px">Watch data move through space.</p>
+    <div class="sec" id="commSec"><h3>Signal paths</h3>
       <div class="switches"><div style="display:flex;gap:4px"><button data-cm="starlink" style="flex:1">Internet over Starlink lasers</button><select id="cmPair" aria-label="Route" class="search" style="width:auto;padding:4px"></select></div>
       <button data-cm="iss">ISS calling Mission Control</button><button data-cm="geo">Satellite TV broadcast</button></div></div>
-    <div class="sec"><h3>Who owns the sky</h3><p class="note" style="margin-top:4px">Big constellations in low Earth orbit. Switch them on and off, or pick one for details.</p></div>
+    <div class="sec"><h3>Who owns the sky</h3></div>
     <div id="satList" class="scroll rows" role="group" aria-label="Satellite constellations" style="flex:1"></div>
-    <div class="sec"><p class="note" style="margin-top:0" id="satSrcNote">Saved counts: J. McDowell’s satellite catalog (Oct 26 2026), Orbital Radar (Nov 2026), company announcements. Dots are drawn at each constellation’s real altitudes and inclinations; Starlink shows 1 dot per 4 satellites.</p></div>
+    <div class="sec"><p class="note" style="margin-top:0" id="satSrcNote">Counts: CelesTrak and company figures.</p></div>
   </aside>
   <div id="satCard" class="drawer panel"></div>
 </section>
@@ -454,7 +453,6 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
       </div>
       <div id="lStage" class="lamp go">On the pad</div>
       <div class="bar"><i id="lBar"></i></div>
-      <p class="note">Simulated ascent based on a typical flight profile. This is not live telemetry.</p>
     </div>
     <div class="sec" id="lBoostSec" hidden><div class="lbl">Booster</div><div class="readout small" id="lBoost" aria-live="off">—</div></div>
     <div class="sec" id="lSys"></div>
@@ -463,8 +461,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
   <aside class="right panel" id="lInfo">
     <div class="sec"><div id="lMode" class="lmode"></div><div class="lbl" id="lWho" style="margin-top:8px"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div><div id="lPhoto"></div>
       <p id="lBoosterInfo" class="lbinfo" hidden></p>
-      <p class="note" style="margin-top:6px">A simulation of a typical flight for this rocket, not footage or live telemetry.</p>
-      <a id="lVideo" class="vlink" target="_blank" rel="noopener noreferrer" hidden></a><p id="lVideoNone" class="note" hidden>The webcast link appears here once it is announced.</p></div>
+      <a id="lVideo" class="vlink" target="_blank" rel="noopener noreferrer" hidden></a><p id="lVideoNone" class="note" hidden>Webcast not announced yet.</p></div>
     <div class="sec"><div class="lbl">What’s happening now</div><div id="lNow"></div></div>
     <div class="lbl" style="padding:10px 14px 4px">Flight events</div>
     <div id="lLog" class="scroll" style="flex:1"></div>
@@ -496,7 +493,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 
 <!-- HANGAR -->
 <section class="view" id="v-hangar" aria-labelledby="h-hangar"><h2 class="sr-only" id="h-hangar">Rocket hangar</h2>
-  <aside class="left panel"><div class="sec"><h3>Rocket hangar</h3><p class="note" style="margin-top:2px">Heights are to scale with each other.</p></div><div class="scroll rows" id="hRows" role="group" aria-label="Rockets" style="flex:1"></div></aside>
+  <aside class="left panel"><div class="sec"><h3>Rocket hangar</h3><p class="note" style="margin-top:2px">Drawn to scale.</p></div><div class="scroll rows" id="hRows" role="group" aria-label="Rockets" style="flex:1"></div></aside>
   <aside class="right panel scroll" id="hSpec"></aside>
   <div id="hCtl" class="panel"><button id="hParts" class="on">Part labels</button><button id="hXray">See inside</button><button id="hExplode">Separate the stages</button><button id="hLineup">Line them all up</button><button id="hFly" class="go">Launch it</button></div>
 </section>
@@ -505,11 +502,10 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <section class="view" id="v-moon" aria-labelledby="h-moon"><h2 class="sr-only" id="h-moon">The Moon</h2>
   <aside class="left panel scroll" id="mFacts">
     <div class="sec"><h3>Twelve people have walked on the Moon</h3>
-      <p style="margin-top:8px;font-size:12.5px">All of them on Apollo 11 to 17, between 1969 and 1972. Nobody went back for 54 years, until Artemis II flew four astronauts around the Moon in April 2026: 695,081 miles in 9 days, 1 hour and 32 minutes.</p>
-      <p style="margin-top:8px;font-size:12.5px">Artemis III (late 2027) will practise docking with the new landers in Earth orbit. The first Artemis landing is now Artemis IV, planned for 2028.</p></div>
+      <p style="margin-top:8px;font-size:12.5px">All on Apollo 11–17, 1969–72. Artemis II flew around the Moon in April 2026. The next landing, Artemis IV, is planned for 2028.</p></div>
     <div class="sec"><div class="legend" style="margin-top:0;flex-direction:column;gap:6px"><span class="lamp amber">Crewed landing</span><span class="lamp blue">Robotic lander</span><span class="lamp red">Upcoming target</span></div></div>
   </aside>
-  <aside class="right panel"><div class="sec"><h3>Soft landings</h3><p class="note" style="margin-top:2px">Pick one to fly there. Far-side sites sit behind the Moon.</p></div><div class="scroll rows" id="mList" role="group" aria-label="Landing sites" style="flex:1"></div></aside>
+  <aside class="right panel"><div class="sec"><h3>Soft landings</h3><p class="note" style="margin-top:2px">Pick one to fly there.</p></div><div class="scroll rows" id="mList" role="group" aria-label="Landing sites" style="flex:1"></div></aside>
   <div id="mCard" class="drawer panel"></div>
 </section>
 
@@ -518,8 +514,8 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
   <aside class="left panel scroll" id="sOdo">
     <div class="sec"><div class="lbl">Voyager 1, distance from Earth</div>
       <div class="readout small" id="sV1">—</div><div class="lbl" style="margin-top:4px" id="sV1b"></div>
-      <p style="margin-top:8px;font-size:12.5px">Launched in 1977. On November 18, 2026 (02:18 UTC on the 19th) it became the first spacecraft one light-day from Earth, so a radio signal now takes over 24 hours each way.</p>
-      <p class="note">Planet positions are computed for right now (VSOP87). Spacecraft positions come from NASA JPL Horizons. Distances use a square-root scale so the outer planets fit on screen.</p></div>
+      <p style="margin-top:8px;font-size:12.5px">The farthest spacecraft. Its radio signal takes over a day to reach us.</p>
+      <p class="note">Positions are live. Distances are squeezed to fit.</p></div>
   </aside>
   <aside class="right panel"><div class="sec"><h3>Planets and spacecraft</h3></div><div class="scroll rows" id="sList" role="group" aria-label="Planets and spacecraft" style="flex:1"></div></aside>
   <div id="sCard" class="drawer panel"></div>
@@ -536,7 +532,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
     <div><b>~100 km</b><span>the Kármán line, a common definition of where space starts</span></div>
     <div><b>~90%</b><span>of a rocket’s liftoff mass is propellant</span></div>
   </div>
-  <p class="intro">Getting to orbit is mostly about going sideways very fast. A rocket climbs straight up to get out of the thick lower atmosphere, then tips over in what’s called the gravity turn and spends most of its fuel building horizontal speed. Once it moves sideways fast enough, it keeps falling around Earth instead of back onto it. The rocket equation, Δv = Isp · g₀ · ln(m₀/m_f), shows why rockets use stages: throwing away empty tanks makes what’s left far more efficient.</p>
+  <p class="intro">Getting to orbit is mostly about going sideways very fast: about 7.8 km/s. At that speed you keep falling around Earth instead of back onto it.</p>
   <div class="cols" id="gloss"></div>
 </div></div>
 <div id="tip"></div>
@@ -545,7 +541,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <script src="/vendor/three-r128.min.js" defer></script>
 <script src="/vendor/three-r128-OrbitControls.js" defer></script>
 <script src="/vendor/satellite-5.0.0.min.js" defer></script>
-<script src="/js/app.fb1df90725.js" defer></script>
+<script src="/js/app.ff0767542b.js" defer></script>
 <!-- only the solar system view needs this; it loads in the background -->
 <script src="/vendor/astronomy-engine-2.1.19.min.js" id="astroLib" async></script>
 </body>

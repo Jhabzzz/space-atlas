@@ -63,6 +63,11 @@ function atmosphere(radius, color=[.35,.6,1], power=3, strength=1){ return new T
   fragmentShader:'#include <logdepthbuf_pars_fragment>\nuniform vec3 c;uniform float p;uniform float s;varying vec3 vN;varying vec3 vV;void main(){\n#include <logdepthbuf_fragment>\nfloat i=pow(clamp(1.0-abs(dot(vN,vV))*1.0,0.,1.),p)*s;gl_FragColor=vec4(c*i,i);}'
 })); }
 
+// short names so list rows stay on one or two lines
+const PROV={'China Aerospace Science and Technology Corporation':'CASC','Russian Federal Space Agency (ROSCOSMOS)':'Roscosmos','Indian Space Research Organization':'ISRO','Japan Aerospace Exploration Agency':'JAXA','Mitsubishi Heavy Industries':'MHI','United Launch Alliance':'ULA','Russian Space Forces':'Russian Space Forces','Avio S.p.A':'Avio','China Rocket Co. Ltd.':'China Rocket','Agency for Defense Development':'ADD (Korea)','Gilmour Space Technologies':'Gilmour Space','National Aeronautics and Space Administration':'NASA'};
+const shortProv=p=>PROV[p]||String(p||'').replace(/\s*\(.*?\)/g,'');
+const shortSite=s=>String(s||'').split(',')[0].replace(/ Satellite Launch Cent(er|re)$/,'').replace(/ Space (Launch )?Cent(er|re)$/,'');
+
 // --------- HTML labels projected from 3D ---------
 const labelLayer = $('labels');
 class Labels { constructor(){ this.items=[]; }
