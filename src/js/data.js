@@ -101,6 +101,11 @@ function rocketKey(name){ const n=(name||'').toLowerCase();
   if(/\bh3\b/.test(n)) return 'h3';
   return 'generic'; }
 
+// True when the hangar has a model of this exact rocket. Other rockets borrow the closest model,
+// and the page says so instead of showing the stand-in's height and name as if they were real.
+const EXACT={starship:'starship',falconheavy:'falcon heavy',falcon9:'falcon 9',electron:'electron',vulcan:'vulcan',newglenn:'new glenn',sls:'sls',saturnv:'saturn v',ariane6:'ariane 6',soyuz:'soyuz',lm5:'long march 5',lm2f:'long march 2f',lm2d:'long march 2d',pslv:'pslv',lvm3:'lvm3',h3:'h3'};
+function exactRocket(name){ const k=rocketKey(name), t=EXACT[k]; return !!t && (name||'').toLowerCase().includes(t); }
+
 // ---------- Moon landings ----------
 const MOON = [
   {n:'Luna 9',y:1966,lat:7.08,lon:-64.37,who:'USSR',crew:false,d:'First soft landing on the Moon and first photos from its surface.'},

@@ -18,7 +18,24 @@ function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
       type:cleanText(b.landing.type||'',12), place:cleanText(b.landing.place||'',80), abbrev:cleanText(b.landing.abbrev||'',20), km:Number.isFinite(+b.landing.km)&&b.landing.km!==null? +b.landing.km : null } : null })) : [];
   o.image = cleanImage(l.image);
   o.video = l.video&&/^https:\/\/[^\s"'<>]+$/i.test(l.video.url||'')? { url:String(l.video.url), title:cleanText(l.video.title||'',140), official:!!l.video.official } : null;
+  return explainLaunch(o); }
+
+// Launch Library leaves placeholders like "Unknown Payload", "TBD?" and "Details TBD." when an
+// operator hasn't said what's flying. Replace them with plain sentences a visitor can understand.
+const SECRET_CC={CN:'China',RU:'Russia',KP:'North Korea'};
+function explainLaunch(o){
+  const m=String(o.mission||''), d=String(o.desc||'').trim();
+  const who = SECRET_CC[o.cc]? SECRET_CC[o.cc]+' hasn’t' : 'The operator hasn’t';
+  if(/^unknown payload$/i.test(m)||/^tb[ad]$/i.test(m)){
+    o.mission='Undisclosed payload';
+    if(!d||/^details tb[ad]\.?$/i.test(d)) o.desc = who+' said what this rocket is carrying. '+(SECRET_CC[o.cc]?'Many of its launches carry government or military satellites, and the name usually comes out after launch.':'It usually becomes public closer to launch.');
+  } else if(/\(unknown payload\)/i.test(m)) o.mission=m.replace(/\s*\(unknown payload\)/i,' (classified)');
+  else if(/\s*(TB[AD]\??|\?)$/i.test(m)){ o.mission=m.replace(/\s*(TB[AD]\??|\?)$/i,''); o.desc=(d?d+' ':'')+'The exact group number hasn’t been announced.'; }
+  o.mission=o.mission.replace(/\s*\([^)]*\?\)/g,'');            // "(Kosmos 2621?)": unconfirmed, leave it out
+  if(!o.desc||/^details tb[ad]\.?$/i.test(String(o.desc).trim())) o.desc='No details published yet.';
+  o.orbitName = ORBIT_NAMES[o.orbit] || (o.orbit&&o.orbit!=='N/A'? o.orbit : 'Not announced');
   return o; }
+const ORBIT_NAMES={LEO:'Low Earth orbit',VLEO:'Very low Earth orbit',SSO:'Sun-synchronous orbit (passes over each place at the same time of day)',PO:'Polar orbit',MEO:'Medium Earth orbit',GTO:'On the way to geostationary orbit',GEO:'Geostationary orbit (stays over one spot)',HEO:'Highly elliptical orbit',MTO:'On the way to medium Earth orbit',ISS:'The International Space Station',Sub:'Suborbital: up to space and straight back down',TLI:'On the way to the Moon',Lunar:'Moon',Heliocentric:'Orbit around the Sun','ES-L1':'Sun–Earth L1 point, 1.5 million km away','ES-L2':'Sun–Earth L2 point, 1.5 million km away','Mars':'On the way to Mars'};
 
 // Pictures may only come from the hosts the site trusts (Launch Library 2's image store and Wikimedia).
 const IMG_HOSTS=/^https:\/\/(thespacedevs-prod\.nyc3\.digitaloceanspaces\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org)\//i;

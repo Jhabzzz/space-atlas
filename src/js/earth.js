@@ -182,12 +182,13 @@ VIEWS.earth = (()=>{
   function select(l){ selected=l; renderList(); const el=document.querySelector('#eList .row.sel'), box=$('eList'); if(el&&(el.offsetTop<box.scrollTop||el.offsetTop>box.scrollTop+box.clientHeight-60)) box.scrollTop=el.offsetTop-box.clientHeight/3;
     flyTo(l.lat,l.lon,2.7); drawTraj(l); const s=stat(l); const rk=ROCKETS[rocketKey(l.rocket)];
     const card=$('eCard'); card.style.display='block';
-    card.innerHTML=`<button class="x" id="eX">Close</button><div class="lbl">${l.provider}</div><h2 style="margin-top:2px">${l.mission}</h2>
-      <div class="meta">${l.rocket}${rocketKey(l.rocket)!=='generic'?`, ${rk.height} m tall`:''}</div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${l.pad}, ${l.site}</span><span class="meta mono" style="margin:0">${fmtLL(l.lat,l.lon)}</span>${l.orbit&&l.orbit!=='N/A'?`<span class="meta" style="margin:0">Target orbit ${l.orbit}</span>`:''}</div>
+    card.innerHTML=`<button class="x" id="eX">Close</button><div class="lbl">${shortProv(l.provider)}</div><h2 style="margin-top:2px">${l.mission}</h2>
+      <div class="meta">${l.rocket}${exactRocket(l.rocket)?`, ${rk.height} m tall`:''}</div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${shortSite(l.site)}</span></div>
       ${photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission)}
+      <div class="meta" style="margin-top:6px">Going to: ${l.orbitName||'Not announced'}</div>
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
-      <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
+      <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">${exactRocket(l.rocket)?`Inspect the ${rk.name}`:(rocketKey(l.rocket)==='generic'?'See a typical small rocket':`See a similar rocket (${rk.name})`)}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
     $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); renderList(); };
     $('eWatch').onclick=()=>show('launch',l); $('eInspect').onclick=()=>show('hangar',rocketKey(l.rocket)); }
 

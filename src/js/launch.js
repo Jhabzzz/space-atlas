@@ -161,7 +161,7 @@ lazyView('launch', ()=>{   // built the first time this view is opened, see lazy
     renderMode(l,spec);
     // UI
     { const lb=$('lCtl').querySelector('[data-c=booster]'); if(lb){ lb.hidden=!(LP&&!LP.expended); lb.disabled=true; } }
-    $('lWho').textContent=shortProv(l.provider)||spec.maker; $('lName').textContent=l.mission; $('lPad').innerHTML=`${l.rocket}, ${spec.height} m tall, ${spec.stages} stages<br>${flag(l.cc)}${l.pad}, ${shortSite(l.site)}<br>Target orbit: ${l.orbit&&l.orbit!=='N/A'?l.orbit:'LEO'}`;
+    $('lWho').textContent=shortProv(l.provider)||spec.maker; $('lName').textContent=l.mission; $('lPad').innerHTML=`${l.rocket}${exactRocket(l.rocket)?`, ${spec.height} m tall, ${spec.stages} stages`:`<br><span class="note">Shown with ${key==='generic'?'a typical small rocket':'a similar rocket, the '+spec.name}</span>`}<br>${flag(l.cc)}${l.pad}, ${shortSite(l.site)}<br>Going to: ${l.orbitName||'Not announced'}`;
     $('lLog').innerHTML=events.map((e,i)=>`<div class="ev" id="ev${i}"><span class="tm">${fmtT(e.t)}</span><span>${e.n}</span></div>`).join('');
     restart();
   }
