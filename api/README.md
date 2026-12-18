@@ -10,6 +10,7 @@ trim it, and let Vercel's CDN cache it so visitors never hit the sources directl
 | `sats.js` | `/api/sats` | CelesTrak satellite counts | 6 h |
 | `craft.js` | `/api/craft` | NASA JPL Horizons (spacecraft positions) | 1 h |
 | `boosters.js` | `/api/boosters` | Launch Library 2 detailed records: booster serial, landing, webcast (nearest 30 launches) | 3 h |
+| `media.js` | `/api/media` | Wikimedia Commons photos (free licenses only) with author and license | 1 week |
 | `_lib/guard.js` | (not an endpoint) | Shared protection: GET only, no cache-busting query strings, safe headers | |
 
 Failures are never cached, so one bad answer can't replace good data.

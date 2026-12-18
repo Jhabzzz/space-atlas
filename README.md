@@ -123,6 +123,7 @@ The smoke suite checks the homepage at eight widths (1920 to 360 px) for overflo
 
 - Launches and ISS crew: [The Space Devs, Launch Library 2](https://thespacedevs.com/llapi)
 - Orbital elements and constellation counts: [CelesTrak](https://celestrak.org)
+- Photos: launch photos from [Launch Library 2](https://thespacedevs.com/llapi) with their credits; planets, spacecraft, Moon missions, rockets and the ISS from [Wikimedia Commons](https://commons.wikimedia.org) (freely licensed files only, author and license shown under each)
 - Country borders: [Natural Earth](https://www.naturalearthdata.com) via [world-atlas](https://github.com/topojson/world-atlas)
 - Spacecraft positions: [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) · Planet positions: [Astronomy Engine](https://github.com/cosinekitty/astronomy)
 - SGP4: [satellite.js](https://github.com/shashwatak/satellite-js) · 3D: [three.js](https://threejs.org)
