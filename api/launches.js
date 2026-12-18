@@ -19,7 +19,7 @@ function boosters(r){ return (r.rocket?.launcher_stage||[]).slice(0,3).map(st=>{
     landing: L? { attempt:L.attempt??null, success:L.success??null, type:L.type?.abbrev||'', place:loc.name||'', abbrev:loc.abbrev||'', km:Number.isFinite(+L.downrange_distance)&&L.downrange_distance!==null? +L.downrange_distance : null } : null }; }); }
 // Best webcast link: an official one if listed, https only.
 function video(r){ const v=(r.vid_urls||[]).filter(x=>/^https:\/\//i.test(x.url||''));
-  const pick=v.find(x=>/official/i.test(x.type?.name||''))||v[0]; return pick? { url:pick.url, title:(pick.title||'').slice(0,140), official:/official/i.test(pick.type?.name||'') } : null; }
+  const pick=v.find(x=>/\bofficial/i.test(x.type?.name||''))||v[0]; return pick? { url:pick.url, title:(pick.title||'').slice(0,140), official:/\bofficial/i.test(pick.type?.name||'') } : null; }
 async function get(base, path){
   const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),20000);
   try{ const r=await fetch(`${base}/${path}`,{headers:{'User-Agent':'orbitals (vercel)'},signal:ctl.signal});
