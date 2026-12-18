@@ -658,6 +658,7 @@ function BlackHoleHeroSection({
     let bloomB = null;
     let settled = 0;
     let width = 0;
+    let dyn = 1;   // adaptive resolution multiplier, see adapt()
     let height = 0;
     let sceneW = 0;
     let sceneH = 0;
@@ -699,7 +700,7 @@ function BlackHoleHeroSection({
       const dpr = software ? 1 : Math.min(window.devicePixelRatio || 1, Math.max(1, props.current.maxDpr));
       const cssW = Math.max(1, Math.round(rect.width));
       const cssH = Math.max(1, Math.round(rect.height));
-      const scale = software ? 0.34 : Math.min(1, Math.max(0.4, props.current.resolution));
+      const scale = software ? 0.34 : Math.max(0.3, Math.min(1, Math.max(0.4, props.current.resolution)) * dyn);
       const w = Math.max(2, Math.round(cssW * dpr));
       const h2 = Math.max(2, Math.round(cssH * dpr));
       const sw = Math.max(2, Math.round(w * scale));
@@ -723,6 +724,17 @@ function BlackHoleHeroSection({
       bloomB = makeTarget(bw, bh);
     }
     let clock = reduced ? 6 : 0;
+    // Adaptive quality: if frames take too long (slow GPU, big screen), render the black hole at a lower
+    // internal resolution; raise it again when there is headroom. The image is upscaled and still smooth.
+    let ema = 16.7, checks = 0, good = 0;
+    function adapt(ms) {
+      ema = ema * 0.9 + ms * 0.1;
+      if (++checks < 40) return;
+      checks = 0;
+      if (ema > 24 && dyn > 0.45) { dyn = Math.max(0.45, dyn * 0.8); good = 0; width = 0; resize(); }
+      else if (ema < 18.5 && dyn < 1) { if (++good >= 3) { dyn = Math.min(1, dyn * 1.12); good = 0; width = 0; resize(); } }
+      else good = 0;
+    }
     let lastFrame = 0;
     let running = true;
     let visible = true;
@@ -871,6 +883,7 @@ function BlackHoleHeroSection({
         return;
       }
       const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1e3) : 0;
+      if (lastFrame && now - lastFrame < 200) adapt(now - lastFrame);
       lastFrame = now;
       if (!props.current.paused && !reduced) clock += dt;
       render(clock);

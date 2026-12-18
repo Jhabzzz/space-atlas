@@ -12,7 +12,7 @@ function demoLaunch(key){ const s=ROCKETS[key], d=DEFAULT_SITE[key]||DEFAULT_SIT
   const real=[...DATA.up].filter(l=>rocketKey(l.rocket)===key&&new Date(l.net)>Date.now()).sort((a,b)=>new Date(a.net)-new Date(b.net))[0]; if(real) return real;
   return {rocket:s.name,mission:key==='saturnv'?'Apollo-style lunar mission':'Demo flight',provider:s.maker,pad:d[0],site:d[1],lat:d[2],lon:d[3],cc:d[4],orbit:'LEO',net:new Date().toISOString(),status:'Go',kind:'demo'}; }
 
-VIEWS.hangar = (()=>{
+lazyView('hangar', ()=>{   // built the first time this view is opened, see lazyView() in core.js
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0f2238);
   const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,5000);
   const controls=new THREE.OrbitControls(camera,renderer.domElement); Object.assign(controls,{enableDamping:true,dampingFactor:.08,enabled:false,autoRotate:true,autoRotateSpeed:.8,enablePan:true});
@@ -75,4 +75,4 @@ VIEWS.hangar = (()=>{
       info.fairingHalves.forEach(f=>f.position.x=explodeT*f.userData.dir*info.coreR*1.6);
       info.boosters.forEach(b=>{ const base=info.coreR+b.userData.r+(info.spec.boosters.gap||0); const d=base+explodeT*b.userData.r*3; b.position.set(Math.cos(b.userData.ang)*d,0,Math.sin(b.userData.ang)*d); }); }
       controls.update(); } };
-})();
+});

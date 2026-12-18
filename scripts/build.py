@@ -10,7 +10,7 @@ The JavaScript is a separate file (not inline) so the site's Content Security Po
 allow scripts from this site only. The hash in its name changes whenever the code or the
 data snapshot changes, so browsers never run a stale copy.
 """
-import hashlib, json, os, glob
+import hashlib, json, os, glob, shutil, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(*p): return open(os.path.join(ROOT, *p), encoding='utf-8').read()
@@ -29,6 +29,20 @@ parts = ['const LAND=' + rd('data', 'land.json') + ';', rd('src', 'js', 'safe.js
 parts += [rd('src', 'js', f) for f in APP if f != 'safe.js']
 js = '\n'.join(parts) + '\n'
 
+# Minify with terser (pinned version) to roughly halve the download. Global names are kept, so nothing
+# that refers to them breaks. If terser can't run (no Node.js), the readable version is shipped instead.
+TERSER = 'terser@5.51.4'
+def minify(src):
+    npx = shutil.which('npx')
+    if not npx or os.environ.get('NO_MINIFY'): return src, False
+    try:
+        r = subprocess.run([npx, '--yes', TERSER, '--compress', 'passes=2', '--mangle', '--ecma', '2020', '--comments', 'false'],
+                           input=src.encode(), capture_output=True, timeout=240)
+        if r.returncode == 0 and len(r.stdout) > 1000: return r.stdout.decode(), True
+        print('terser failed, shipping unminified:', r.stderr.decode()[:300])
+    except Exception as e: print('terser unavailable, shipping unminified:', e)
+    return src, False
+js, minified = minify(js)
 h = hashlib.sha256(js.encode()).hexdigest()[:10]
 outdir = os.path.join(ROOT, 'public', 'js')
 os.makedirs(outdir, exist_ok=True)
@@ -37,4 +51,4 @@ open(os.path.join(outdir, f'app.{h}.js'), 'w', encoding='utf-8').write(js)
 html = rd('src', 'shell.html').replace('__APP_JS__', f'/js/app.{h}.js')
 assert '__' not in html.split('<body')[1].split('</body>')[0].replace('__proto__', ''), 'unreplaced placeholder in shell.html'
 open(os.path.join(ROOT, 'public', 'index.html'), 'w', encoding='utf-8').write(html)
-print(f'public/index.html and public/js/app.{h}.js rebuilt ({len(js)//1024} KB of JavaScript)')
+print(f'public/index.html and public/js/app.{h}.js rebuilt ({len(js)//1024} KB of JavaScript, {"minified" if minified else "not minified"})')

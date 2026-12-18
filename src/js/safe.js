@@ -28,11 +28,18 @@ function cleanImage(i){ if(!i||typeof i!=='object') return null; const src=Strin
   return { src, full: IMG_HOSTS.test(full)&&!/["'<>\s]/.test(full)? full : src, w:+i.w||0, h:+i.h||0, name:cleanText(i.name||'',120),
     credit:cleanText(i.credit||'',160), license:cleanText(i.license||'',60), licenseUrl:link(i.licenseUrl), page:link(i.page) }; }
 // A credited photo. size: 'hero' (wide, in cards) or 'thumb' (small, in lists).
+// Photos are served through Vercel's image service: resized to the size shown and converted to AVIF/WebP
+// (often 10–50x smaller than the original). If that service fails, the error handler below falls back to
+// the original file once.
+const opt=(u,w)=>`/_vercel/image?url=${encodeURIComponent(u)}&w=${w}&q=70`;
 function photo(m,alt,size='hero'){ if(!m) return '';
-  if(size==='thumb') return `<img class="thumb" src="${esc(m.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">`;
+  if(size==='thumb') return `<img class="thumb" src="${esc(opt(m.src,128))}" data-orig="${esc(m.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">`;
   const lic = m.license? (m.licenseUrl? `<a href="${esc(m.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.license)}</a>` : esc(m.license)) : '';
   const src = m.page? `<a href="${esc(m.page)}" target="_blank" rel="noopener noreferrer">${m.page.includes('wikimedia')?'Wikimedia Commons':'source'}</a>` : 'Launch Library 2';
-  return `<figure class="pic"><img src="${esc(m.full||m.src)}" alt="${esc(alt||m.name||'')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${m.w&&m.h?` width="${m.w}" height="${m.h}"`:''}>`
+  const big=m.full||m.src;
+  return `<figure class="pic"><img src="${esc(opt(big,640))}" srcset="${esc(opt(big,384))} 384w, ${esc(opt(big,640))} 640w, ${esc(opt(big,960))} 960w" sizes="(max-width: 760px) 92vw, 340px" data-orig="${esc(big)}" alt="${esc(alt||m.name||'')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${m.w&&m.h?` width="${m.w}" height="${m.h}"`:''}>`
     +`<figcaption>${m.credit?'Photo: '+esc(m.credit)+' · ':''}${lic?lic+' · ':''}via ${src}</figcaption></figure>`; }
 // Hide any picture that fails to load instead of showing a broken icon (no inline handlers: the CSP forbids them).
-document.addEventListener('error',e=>{ const t=e.target; if(t&&t.tagName==='IMG'&&t.closest('.pic,.row')){ const f=t.closest('figure'); (f||t).remove(); } },true);
+document.addEventListener('error',e=>{ const t=e.target; if(!(t&&t.tagName==='IMG'&&t.closest('.pic,.row'))) return;
+  const o=t.dataset.orig; if(o&&IMG_HOSTS.test(o)&&!t.dataset.tried){ t.dataset.tried='1'; t.removeAttribute('srcset'); t.src=o; return; }
+  const f=t.closest('figure'); (f||t).remove(); },true);

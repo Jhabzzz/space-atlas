@@ -16,9 +16,17 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Orbitals — Beyond Earth. Within reach."><meta name="twitter:description" content="Live rocket launches, the ISS in real time and interactive 3D spaceflight."><meta name="twitter:image" content="https://orbitals-app.vercel.app/og.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Orbitals", "alternateName": "Orbitals: live rocket launches and ISS tracker", "url": "https://orbitals-app.vercel.app/", "description": "Live rocket launches from every pad on Earth, the International Space Station tracked in real time, satellite constellations, a 3D launch simulator, the Moon and the solar system.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (runs in a web browser with WebGL)", "browserRequirements": "Requires JavaScript and WebGL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://orbitals-app.vercel.app/og.jpg", "inLanguage": "en", "creator": {"@type": "Person", "name": "Jashwanth Reddy Sude", "url": "https://github.com/Jhabzzz"}, "accessibilityFeature": ["highContrastDisplay", "displayTransformability", "structuralNavigation"], "accessibilityControl": ["fullKeyboardControl", "fullMouseControl", "fullTouchControl"]}</script>
 <link rel="preload" href="/fonts/b612-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- Start downloading the big scripts right away, in parallel with the page -->
+<link rel="preload" href="/vendor/three-r128.min.js" as="script">
+<link rel="preload" href="__APP_JS__" as="script">
 <style>
+/* Inter and Space Grotesk are self-hosted (latin subset, SIL Open Font License) so no third-party request blocks the first paint */
+@font-face{font-family:'Inter';src:url(/fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(/fonts/inter-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(/fonts/inter-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/fonts/space-grotesk-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/fonts/space-grotesk-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/fonts/space-grotesk-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:'B612';src:url(/fonts/b612-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'B612';src:url(/fonts/b612-400i.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:'B612';src:url(/fonts/b612-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
@@ -512,10 +520,11 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <div id="tip"></div>
 
 <!-- Libraries are self-hosted (public/vendor) so no third-party server can change the code this page runs -->
-<script src="/vendor/three-r128.min.js"></script>
-<script src="/vendor/three-r128-OrbitControls.js"></script>
-<script src="/vendor/astronomy-engine-2.1.19.min.js"></script>
-<script src="/vendor/satellite-5.0.0.min.js"></script>
-<script src="__APP_JS__"></script>
+<script src="/vendor/three-r128.min.js" defer></script>
+<script src="/vendor/three-r128-OrbitControls.js" defer></script>
+<script src="/vendor/satellite-5.0.0.min.js" defer></script>
+<script src="__APP_JS__" defer></script>
+<!-- only the solar system view needs this; it loads in the background -->
+<script src="/vendor/astronomy-engine-2.1.19.min.js" id="astroLib" async></script>
 </body>
 </html>

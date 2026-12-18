@@ -1,5 +1,5 @@
 // ================= LAUNCH SIMULATOR =================
-VIEWS.launch = (()=>{
+lazyView('launch', ()=>{   // built the first time this view is opened, see lazyView() in core.js
   const RE=6371000;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,5e7);
@@ -338,4 +338,4 @@ VIEWS.launch = (()=>{
     show(l){ controls.enabled=camMode!=='cockpit'; LaunchAudio.unmute(); if(l){ setup(l); } else if(!rocket){ setup(VIEWS.earth.nextLaunch()||DATA.up[0]); } Cockpit.show(camMode==='cockpit'); },
     hide(){ controls.enabled=false; LaunchAudio.mute(); Cockpit.show(false); $('lToast').style.opacity=0; $('lBig').style.opacity=0; },
     update };
-})();
+});

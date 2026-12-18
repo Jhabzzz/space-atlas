@@ -109,6 +109,13 @@ python3 tests/smoke.py http://127.0.0.1:8765/ --shots /tmp/shots
 
 The smoke suite checks the homepage at eight widths (1920 to 360 px) for overflow, touch-target size and script errors; keyboard entry; both homepage buttons; every view; theme switching; failed data feeds (the status must not claim "live"); reduced motion; and a browser without WebGL.
 
+## Speed
+
+- **Fast first paint:** fonts are self-hosted (no render-blocking third-party stylesheet), scripts download in parallel (`defer`, `preload`), and the astronomy library loads in the background.
+- **Less work on arrival:** the launch view, rocket hangar, Moon and solar system are built the first time they're opened (`lazyView` in `src/js/core.js`).
+- **Smaller downloads:** the app is minified with terser at build time; photos go through Vercel's image service, resized to the size shown and served as AVIF/WebP, with a fallback to the original.
+- **No lag on slow GPUs or big screens:** both the 3D views and the black hole watch their own frame rate and lower their render resolution when frames get slow, raising it again when there's headroom.
+
 ## Security
 
 - **Outside data can't become code.** Everything from Launch Library 2 is cleaned on arrival (`src/js/safe.js`): angle brackets and control characters are removed, so no HTML tag can form, and other text is escaped where it is inserted.

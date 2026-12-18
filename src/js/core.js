@@ -11,6 +11,16 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 const VIEWS = {}; let current = null;
+// Views that aren't needed on arrival (launch, hangar, Moon, solar system) are built on first use, so the
+// page starts faster. viewBuilt(k) says whether a view exists yet without building it.
+const VIEW_FACTORY = {};
+function viewBuilt(k){ const d=Object.getOwnPropertyDescriptor(VIEWS,k); return !!d && !d.get; }
+function lazyView(name, factory){ VIEW_FACTORY[name]=factory;
+  Object.defineProperty(VIEWS,name,{ enumerable:true, configurable:true, get(){ const v=factory();
+    Object.defineProperty(VIEWS,name,{ value:v, enumerable:true, writable:true, configurable:true });
+    if(v.camera){ v.camera.aspect=innerWidth/innerHeight; v.camera.updateProjectionMatrix(); }
+    if(typeof THEME_SKY!=='undefined'&&v.scene&&v.scene.background&&name!=='launch') v.scene.background.setHex(THEME_SKY[THEME]);
+    return v; } }); }
 const clock = new THREE.Clock();
 
 function ll2v(lat, lon, r=1){ const phi=(90-lat)*Math.PI/180, th=(lon+180)*Math.PI/180;
@@ -100,7 +110,7 @@ function rocketPhoto(key){ return launchPhoto(l=>rocketKey(l.rocket)===key) || M
 const SAT_MISSION={starlink:/starlink/i,oneweb:/oneweb/i,amazon:/amazon leo|kuiper/i,qianfan:/qianfan|thousand sails/i,guowang:/satnet|guowang/i,iridium:/iridium/i,ast:/bluebird/i};
 function satPhoto(id){ const re=SAT_MISSION[id]; return (re&&launchPhoto(l=>re.test(l.mission))) || MEDIA['sat:'+id] || null; }
 function mergeBoosters(){ if(!BOOSTERS) return; [...DATA.up,...DATA.past].forEach(l=>{ const x=l.id&&BOOSTERS[l.id]; if(!x) return; const c=cleanLaunch({booster:x.booster,video:x.video}); l.booster=c.booster; l.video=c.video; }); }
-async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); VIEWS.launch&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
+async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); viewBuilt('launch')&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
 async function loadData(){ let got=null;
   try{ const j=await getJSON('/api/launches',20000); if(fresh(j.up)) got={up:j.up.filter(x=>isFinite(x.lat)),past:(j.past||[]).filter(x=>isFinite(x.lat)),at:j.fetchedAt,mirror:!!j.mirror}; }catch(e){}
   if(!got){ try{ const [u,p]=await Promise.all([tryFetch(API_UP),tryFetch(API_PAST)]); got={up:u,past:p,at:new Date().toISOString()}; }catch(e){} }
@@ -132,11 +142,20 @@ $('learnX').onclick=()=>closeLearn();
 $('learn').addEventListener('click',e=>{ if(e.target.id==='learn') closeLearn(); });
 $('gloss').innerHTML = GLOSSARY.map(([k,v])=>`<dl><dt>${k}</dt><dd>${v}</dd></dl>`).join('');
 
-addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); Object.values(VIEWS).forEach(v=>{ if(v.camera){ v.camera.aspect=innerWidth/innerHeight; v.camera.updateProjectionMatrix(); } }); });
+addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); Object.keys(VIEWS).filter(viewBuilt).map(k=>VIEWS[k]).forEach(v=>{ if(v.camera){ v.camera.aspect=innerWidth/innerHeight; v.camera.updateProjectionMatrix(); } }); });
 function pointer(e){ return new THREE.Vector2(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); }
 const tip=$('tip');
 function showTip(e,html){ tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px'; tip.innerHTML=html; }
 function hideTip(){ tip.style.display='none'; }
 
-function loop(){ requestAnimationFrame(loop); if(introOpen) return; const dt=Math.min(clock.getDelta(),.05);
+// Adaptive pixel ratio: on a slow GPU or a very high-resolution screen, drop the render resolution
+// in steps until frames are smooth again; step back up when there is headroom.
+const DPR_MAX=Math.min(devicePixelRatio,2), DPR_MIN=Math.min(1,DPR_MAX); let dprNow=DPR_MAX, fEma=16.7, fN=0, fGood=0, fLast=0;
+function adaptDpr(){ const now=performance.now(); if(fLast&&now-fLast<200){ fEma=fEma*.9+(now-fLast)*.1;
+    if(++fN>=45){ fN=0; let next=dprNow;
+      if(fEma>24&&dprNow>DPR_MIN){ next=Math.max(DPR_MIN,dprNow-.25); fGood=0; }
+      else if(fEma<18.5&&dprNow<DPR_MAX){ if(++fGood>=4){ next=Math.min(DPR_MAX,dprNow+.25); fGood=0; } } else fGood=0;
+      if(next!==dprNow){ dprNow=next; renderer.setPixelRatio(dprNow); renderer.setSize(innerWidth,innerHeight); } } }
+  fLast=now; }
+function loop(){ requestAnimationFrame(loop); if(introOpen){ fLast=0; return; } adaptDpr(); const dt=Math.min(clock.getDelta(),.05);
   if(current){ const v=VIEWS[current]; v.update(dt); renderer.render(v.scene,v.camera); v.labels&&v.labels.update(v.camera); } }

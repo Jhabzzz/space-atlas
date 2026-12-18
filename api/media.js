@@ -50,7 +50,8 @@ export default async function handler(req,res){
       (q.pages||[]).forEach(p=>{ const ii=p.imageinfo&&p.imageinfo[0]; if(p.missing||!ii||!ii.thumburl) return;   // not on Commons → not freely licensed → skip
         const m=ii.extmetadata||{}; const lic=strip(m.LicenseShortName&&m.LicenseShortName.value);
         if(!lic) return;
-        info[p.title.replace(/^File:/,'').replace(/ /g,'_')]={ src:ii.thumburl, w:ii.thumbwidth, h:ii.thumbheight, page:ii.descriptionurl,
+        info[p.title.replace(/^File:/,'').replace(/ /g,'_')]={ src:ii.thumburl.split('?')[0],   // drop Wikimedia's tracking query
+          w:ii.thumbwidth, h:ii.thumbheight, page:ii.descriptionurl,
           credit: strip(m.Artist&&m.Artist.value) || strip(m.Credit&&m.Credit.value) || 'Wikimedia Commons', license:lic,
           licenseUrl: /^https?:\/\//.test(m.LicenseUrl&&m.LicenseUrl.value||'')? m.LicenseUrl.value : '' }; });
     }

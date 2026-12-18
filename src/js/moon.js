@@ -1,5 +1,5 @@
 // ================= MOON =================
-VIEWS.moon = (()=>{
+lazyView('moon', ()=>{   // built the first time this view is opened, see lazyView() in core.js
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0f2238);
   const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.01,3000);
   const controls=new THREE.OrbitControls(camera,renderer.domElement); Object.assign(controls,{enableDamping:true,dampingFactor:.08,enabled:false,minDistance:1.3,maxDistance:8,enablePan:false,autoRotate:true,autoRotateSpeed:.25});
@@ -41,4 +41,4 @@ VIEWS.moon = (()=>{
     hide(){ controls.enabled=false; labels.hide(); },
     update(dt){ if(fly){ fly.t=Math.min(fly.t+dt*1.1,1); const e=1-Math.pow(1-fly.t,3); const len=lerp(fly.from.length(),fly.to.length(),e); camera.position.copy(fly.from.clone().normalize().lerp(fly.to.clone().normalize(),e).normalize().multiplyScalar(len)); if(fly.t>=1) fly=null; }
       earth.rotation.y+=dt*.05; controls.update(); } };
-})();
+});
