@@ -19,7 +19,7 @@ Orbitals is an interactive 3D view of humanity's presence in space, running enti
 | Homepage | A black hole ray-traced live on the GPU | Light paths: real general relativity (Schwarzschild). Gas disc texture and colours: artistic model |
 | Launches | Upcoming, recent and historic launches on a globe, countdowns, country and ocean names, coordinates | Launch data: live from Launch Library 2. Country borders: Natural Earth |
 | Satellites | ISS position, ground track, visibility circle and crew; constellation counts; how signals travel | ISS position: real, propagated with SGP4 from live orbital elements. Counts: live from CelesTrak. Individual dots: real altitudes and inclinations, illustrative spacing |
-| Launch view | A rocket's ascent from the cockpit, with telemetry and engine sound | Simulated profile, labelled as such |
+| Launch view | A preview (upcoming) or replay (past) of a launch from the cockpit, chase or pad cameras, plus a Booster camera that follows the first stage through its flip, boostback, entry and landing burns to touchdown on a drone ship, landing zone or tower | Flight path: simulated, labelled as a simulated preview or replay. Booster serial, flight number, landing site, real landing outcome, launch result and webcast link: live from Launch Library 2 |
 | Rockets | 3D models of real launch vehicles with an X-ray of tanks and engines | Dimensions from published specs; geometry simplified |
 | Moon / Solar system | Landing sites, planets and active spacecraft | Planet positions: real, computed for the current moment with astronomy-engine (VSOP87, about 1 arcminute). Spacecraft positions and distances: live from NASA JPL Horizons |
 

@@ -11,4 +11,9 @@ function cleanText(v,max=600){ return String(v).replace(/[<>\u0000-\u0008\u000b\
 function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   for(const k in l){ const v=l[k]; o[k]= typeof v==='string'? cleanText(v) : typeof v==='number'||typeof v==='boolean'? v : null; }
   o.lat=+l.lat; o.lon=+l.lon; o.cc=String(l.cc||'').replace(/[^A-Za-z]/g,'').slice(0,3);
+  // nested records from the API: rebuilt field by field, never passed through as-is
+  o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),
+    landing: b&&b.landing? { attempt: b.landing.attempt===true? true : b.landing.attempt===false? false : null, success: b.landing.success===true? true : b.landing.success===false? false : null,
+      type:cleanText(b.landing.type||'',12), place:cleanText(b.landing.place||'',80), abbrev:cleanText(b.landing.abbrev||'',20), km:Number.isFinite(+b.landing.km)&&b.landing.km!==null? +b.landing.km : null } : null })) : [];
+  o.video = l.video&&/^https:\/\/[^\s"'<>]+$/i.test(l.video.url||'')? { url:String(l.video.url), title:cleanText(l.video.title||'',140), official:!!l.video.official } : null;
   return o; }

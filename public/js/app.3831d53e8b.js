@@ -12,6 +12,11 @@ function cleanText(v,max=600){ return String(v).replace(/[<>\u0000-\u0008\u000b\
 function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   for(const k in l){ const v=l[k]; o[k]= typeof v==='string'? cleanText(v) : typeof v==='number'||typeof v==='boolean'? v : null; }
   o.lat=+l.lat; o.lon=+l.lon; o.cc=String(l.cc||'').replace(/[^A-Za-z]/g,'').slice(0,3);
+  // nested records from the API: rebuilt field by field, never passed through as-is
+  o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),
+    landing: b&&b.landing? { attempt: b.landing.attempt===true? true : b.landing.attempt===false? false : null, success: b.landing.success===true? true : b.landing.success===false? false : null,
+      type:cleanText(b.landing.type||'',12), place:cleanText(b.landing.place||'',80), abbrev:cleanText(b.landing.abbrev||'',20), km:Number.isFinite(+b.landing.km)&&b.landing.km!==null? +b.landing.km : null } : null })) : [];
+  o.video = l.video&&/^https:\/\/[^\s"'<>]+$/i.test(l.video.url||'')? { url:String(l.video.url), title:cleanText(l.video.title||'',140), official:!!l.video.official } : null;
   return o; }
 
 // ================= DATA =================
@@ -1895,7 +1900,7 @@ VIEWS.earth = (()=>{
       <div class="meta">${l.rocket}${rocketKey(l.rocket)!=='generic'?`, ${rk.height} m tall`:''}</div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${l.pad}, ${l.site}</span><span class="meta mono" style="margin:0">${fmtLL(l.lat,l.lon)}</span>${l.orbit&&l.orbit!=='N/A'?`<span class="meta" style="margin:0">Target orbit ${l.orbit}</span>`:''}</div>
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
-      <div class="acts"><button class="go" id="eWatch">Watch the launch</button><button id="eInspect">Inspect the ${rk.name}</button></div>`;
+      <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
     $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); controls.autoRotate=true; renderList(); };
     $('eWatch').onclick=()=>show('launch',l); $('eInspect').onclick=()=>show('hangar',rocketKey(l.rocket)); }
 
@@ -2003,6 +2008,45 @@ VIEWS.launch = (()=>{
   // rocket rig
   const pivot=new THREE.Group(); scene.add(pivot);
   let rocket=null, info=null, L=null, detached=[], plumes={}, satellite=null;
+  // ---- booster recovery: plan (from Launch Library data when available), rig and landing site ----
+  let LP=null, booster=null, bLegs=[], bPlume=null, bT0=157, bApo=125, bTe=0, bFail=0, bLanded=false;
+  const boosterRig=new THREE.Group(); boosterRig.visible=false; scene.add(boosterRig);
+  const landSite=new THREE.Group(); earthPivot.add(landSite);
+  const landPool=[]; for(let i=0;i<70;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0,color:0xeeeeee})); sp.visible=false; landSite.add(sp); landPool.push({s:sp,life:0,v:new THREE.Vector3()}); }
+  let landIdx=0; function landPuff(pos,vel,size,life=5){ const q=landPool[landIdx++%landPool.length]; q.s.position.copy(pos); q.v.copy(vel); q.life=q.max=life; q.size=size; q.s.visible=true; }
+  // What happens to the first stage, from Launch Library 2's landing record. Falls back to the usual plan for reusable rockets.
+  function landingPlan(l,key){ const bs=(l.booster||[]); const b=bs.find(x=>x.landing&&x.landing.attempt)||bs.find(x=>x.landing)||bs[0]||null; const Ld=b&&b.landing;
+    const reusable={falcon9:'ship',falconheavy:'ship',newglenn:'ship',starship:'tower'}[key];
+    if(Ld&&Ld.attempt===false) return {expended:true,b};
+    let kind=null;
+    if(Ld&&Ld.attempt){ const ty=(Ld.type||'').toUpperCase(); kind= /ASDS/.test(ty)?'ship': /RTLS/.test(ty)? (key==='starship'?'tower':'pad') : /CATCH|TOWER/.test(ty)?'tower': /OCEAN|SPLASH/.test(ty)?'ocean' : (Ld.km>50?'ship':'pad'); }
+    else if(reusable && !(Ld&&Ld.attempt===false)) kind=reusable;
+    if(!kind) return null;
+    const km = Ld&&Ld.km!=null? Ld.km : kind==='ship'? (key==='newglenn'?620:600) : kind==='ocean'? 600 : 0;
+    return { kind, km, place:Ld&&Ld.place||'', abbrev:Ld&&Ld.abbrev||'', success:Ld? Ld.success : null, b, fromData:!!(Ld&&Ld.attempt),
+      tl: key==='starship'? 420 : kind==='ship'? 505 : kind==='ocean'? 520 : 470 }; }
+  function buildLandSite(){ landSite.clear(); landPool.forEach(q=>{ q.life=0; q.s.visible=false; landSite.add(q.s); }); if(!LP||LP.expended) return;
+    const phi=LP.km*1000/RE; landSite.position.set(RE*Math.sin(phi),RE*Math.cos(phi), LP.km<5? 900:0); landSite.rotation.set(0,0,-phi);
+    const mk=(geo,col,o={})=>new THREE.Mesh(geo,new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.85},o)));
+    if(LP.kind==='ship'||LP.kind==='ocean'){ const sea=mk(new THREE.CircleGeometry(40000,64),0x1d4a72,{roughness:.35,metalness:.15}); sea.rotation.x=-Math.PI/2; sea.position.y=.3; landSite.add(sea); }
+    if(LP.kind==='ship'){ const hull=mk(new THREE.BoxGeometry(91,6,52),0x3b3e44,{metalness:.4}); hull.position.y=3.3; landSite.add(hull);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(12,14,48),new THREE.MeshBasicMaterial({color:0xe9e4d6})); ring.rotation.x=-Math.PI/2; ring.position.y=6.35; landSite.add(ring);
+      for(const r of [Math.PI/4,-Math.PI/4]){ const bar=new THREE.Mesh(new THREE.PlaneGeometry(2,26),new THREE.MeshBasicMaterial({color:0xe9e4d6})); bar.rotation.set(-Math.PI/2,0,r); bar.position.y=6.36; landSite.add(bar); }
+      for(const sx of [-1,1]){ const wall=mk(new THREE.BoxGeometry(91,4,1),0x2a2c30); wall.position.set(0,8,sx*26); landSite.add(wall); } }
+    if(LP.kind==='pad'||LP.kind==='tower'){ const land=mk(new THREE.CircleGeometry(3000,48),0x5f6b45,{roughness:1}); land.rotation.x=-Math.PI/2; land.position.y=.2; landSite.add(land);
+      const pad=mk(new THREE.CylinderGeometry(55,58,1.2,48),0x77736c); pad.position.y=.8; landSite.add(pad);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(14,16,48),new THREE.MeshBasicMaterial({color:0xf0ebe0})); ring.rotation.x=-Math.PI/2; ring.position.y=1.45; landSite.add(ring); }
+    if(LP.kind==='tower'){ const steel={metalness:.6,roughness:.5}; const tw=mk(new THREE.BoxGeometry(14,146,14),0x6d717a,steel); tw.position.set(-30,73,0); landSite.add(tw);
+      for(const sz of [-1,1]){ const arm=mk(new THREE.BoxGeometry(34,3,3),0x8a8e96,steel); arm.position.set(-12,118,sz*7); landSite.add(arm); } } }
+  // Booster position over time, in the landing site's frame: smooth curves through separation, apogee and touchdown.
+  const herm=(p0,m0,p1,m1,u)=>{ const u2=u*u,u3=u2*u; return (2*u3-3*u2+1)*p0+(u3-2*u2+u)*m0+(-2*u3+3*u2)*p1+(u3-u2)*m1; };
+  function bState(tt){ const t0=bT0, tl=LP.tl, ta=t0+(tl-t0)*.28; const a=prof(t0), a1=prof(t0+1);
+    const cl=Math.min(Math.max(tt,t0),tl), u=(cl-t0)/(tl-t0);
+    const dr=herm(a.dr,(a1.dr-a.dr)*(tl-t0),LP.km,0,u);
+    const alt= cl<ta? herm(a.alt,(a1.alt-a.alt)*(ta-t0),bApo,0,(cl-t0)/(ta-t0)) : herm(bApo,0,0,0,(cl-ta)/(tl-ta));
+    const g0=Math.PI/2-gamma(t0), back=LP.kind==='ship'||LP.kind==='ocean'? -.35 : -1.0;
+    let tilt= tt<t0+3? g0 : tt<t0+15? lerp(g0,back,smooth(t0+3,t0+15,tt)) : tt<bTe? lerp(back,0,smooth(ta+30,bTe,tt)) : 0;
+    return {alt:Math.max(0,alt), dr, tilt}; }
   // mission state
   let t=-12, warp=10, camMode='chase', running=false, events=[], lastAlt=0;
   const T=540; // nominal seconds to orbit
@@ -2018,13 +2062,22 @@ VIEWS.launch = (()=>{
     if(spec.boosters && spec.boosters.heavy) E.push({t:150,k:'bsep',n:'Side booster separation',d:'The two side cores separate and turn around to fly back to land side by side.'});
     E.push({t:ss?160:157,k:'meco',n:ss?'Hot staging':'MECO + stage separation',d:ss?'The Ship lights its engines while still attached to the booster, pushing itself away. The vented ring absorbs the blast.':'Main engine cut-off. The empty first stage is detached by pneumatic pushers. It is roughly 60–80 km up and moving at 7,000–8,000 km/h.'});
     E.push({t:ss?162:166,k:'ses',n:ss?'Ship engines at full thrust':'Second engine start',d:'The upper stage’s vacuum-optimized engine takes over. Its huge nozzle bell is designed for the near-vacuum up here.'});
-    if(isF) E.push({t:175,k:'boost',n:'Booster: boostback/entry burns',d:'Meanwhile the first stage flips around, relights its engines and heads for a drone ship or landing zone. Grid fins steer it through the atmosphere.'});
-    if(ss) E.push({t:210,k:'boost',n:'Super Heavy returns',d:'The booster flips, performs a boostback burn and returns to Starbase, where the tower’s “chopstick” arms can catch it.'});
+    const t0=ss?160:157, B=LP&&LP.b, who=B&&B.serial? 'Booster '+B.serial : 'The booster';
+    if(LP&&LP.expended) E.push({t:t0+20,k:'exp',n:'Booster expended',d:`${who} is not being recovered on this flight: it falls into the ocean once its job is done. Expending a booster frees up fuel to lift a heavier payload.`});
+    if(LP&&!LP.expended){ const tl=LP.tl, where=LP.place||({ship:'a drone ship',pad:'the landing zone',tower:'the launch tower',ocean:'the ocean'})[LP.kind];
+      E.push({t:t0+6,k:'flip',n:'Booster flips around',d:`${who} uses cold-gas thrusters to flip so its engines face the direction it is travelling. Watch it with the Booster camera.`});
+      if(LP.kind==='pad'||LP.kind==='tower') E.push({t:t0+15,k:'bb',n:'Boostback burn',d:`${who} relights three engines to cancel its downrange speed and head back toward ${esc(where)}.`});
+      else E.push({t:t0+15,k:'bb',n:'Booster heads for the landing',d:`${who} trims its path toward ${esc(where)}, ${Math.round(LP.km)} km downrange. Grid fins unfold to steer it once it is back in the air.`});
+      E.push({t:Math.round(bTe),k:'entry',n:'Entry burn',d:'Falling at several times the speed of sound, the booster lights engines again to slow down and shield itself from the heat of re-entering the thick atmosphere.'});
+      E.push({t:tl-30,k:'lburn',n:'Landing burn',d: LP.kind==='tower'? 'Super Heavy relights its center engines and slows to a hover beside the tower.' : 'The final burn: in about 30 seconds the booster sheds the last of its speed, timed to reach zero exactly as it touches down. There is no hovering: a Falcon 9 can’t throttle low enough to hover.'});
+      if(bLegs.length) E.push({t:tl-8,k:'legs',n:'Landing legs deploy',d:'The four carbon-fiber legs swing down and lock a few seconds before touchdown.'});
+      const real = L.kind==='past'&&LP.fromData? (LP.success===true? ` On the real flight this worked: ${who} landed${LP.place?' on '+esc(LP.place):''}${B&&B.flight?' after its '+ordinal(B.flight)+' flight':''}.` : LP.success===false? ' On the real flight the landing failed.' : ' The real outcome is not recorded yet.') : L.kind!=='past'&&LP.fromData? ` Planned: ${esc(where)}.` : '';
+      E.push({t:tl,k:'land',n: LP.kind==='tower'?'Caught by the tower': LP.kind==='ocean'?'Splashdown':'Booster touchdown', d:(LP.kind==='tower'?'The tower’s arms close around the booster and hold it in the air.':LP.kind==='ocean'?'The booster settles into the sea.':'The first stage lands upright, ready to be inspected, refurbished and flown again.')+real}); }
     if(L.fair) E.push({t:205,k:'fair',n:'Fairing separation',d:'The nose cone halves split off. The atmosphere is now thin enough that the payload doesn’t need protection from air friction and heating.'});
-    if(isF) E.push({t:480,k:'land',n:'Booster landing',d:'The first stage lands upright, ready to be refurbished and flown again — the key to cheaper spaceflight.'});
     E.push({t:520,k:'seco',n:'SECO: orbit reached',d:'Second engine cut-off. At ~27,500 km/h the payload is falling around Earth as fast as the ground curves away beneath it. That’s orbit!'});
     E.push({t:545,k:'deploy',n:'Payload deployment',d:`The payload separates from the upper stage. ${L.mission&&L.mission!=='Unknown Payload'?L.mission+' is now in space.':'Mission accomplished.'}`});
     return E.sort((a,b)=>a.t-b.t); }
+  function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
   function headingFor(l){ return /PO|SSO/.test(l.orbit)?Math.PI: Math.abs(l.lat)>40?Math.PI/3: Math.PI/2; }
 
   function setup(l){
@@ -2048,12 +2101,33 @@ VIEWS.launch = (()=>{
     earth.material.map=earthTexture(); earth.material.needsUpdate=true; clouds.material.map=cloudTexture(); clouds.material.alphaMap=null; clouds.material.needsUpdate=true;
     // ocean on the side that is water at the coast sites (cosmetic)
     ocean.visible = /Cape|Kennedy|Vandenberg|Mahia|Wenchang|Guiana|Starbase|Satish|Tanegashima|Haiyang/.test(l.site||'');
+    LP=landingPlan(l,key); bT0=key==='starship'?160:157; bApo=key==='starship'?95:LP&&LP.kind==='ship'?125:110;
+    if(LP&&!LP.expended){ bTe=bT0+30; for(let tt=bT0+40; tt<LP.tl; tt+=1){ const st=bState(tt); if(st.alt<62&&tt>bT0+60){ bTe=tt; break; } } }   // entry burn when it falls back to ~62 km
+    buildLandSite(); bLegs=[];
     events=eventsFor(key,spec); events.forEach(e=>e.done=false); Cockpit.setup(info,spec);
+    renderMode(l,spec);
     // UI
+    { const lb=$('lCtl').querySelector('[data-c=booster]'); if(lb){ lb.hidden=!(LP&&!LP.expended); lb.disabled=true; } }
     $('lWho').textContent=l.provider||spec.maker; $('lName').textContent=l.mission; $('lPad').innerHTML=`${l.rocket}, ${spec.height} m tall, ${spec.stages} stages<br>${flag(l.cc)}${l.pad}, ${l.site}<br>Target orbit: ${l.orbit&&l.orbit!=='N/A'?l.orbit:'LEO'}`;
     $('lLog').innerHTML=events.map((e,i)=>`<div class="ev" id="ev${i}"><span class="tm">${fmtT(e.t)}</span><span>${e.n}</span></div>`).join('');
     restart();
   }
+  // Tells the visitor what they are watching: a simulation, previewing a future launch or replaying a past one, plus real facts.
+  function renderMode(l,spec){ const past=l.kind==='past', when=new Date(l.net);
+    const d=when-Date.now(), cd= d>0? (d>864e5? Math.floor(d/864e5)+' d '+Math.floor(d%864e5/36e5)+' h' : Math.floor(d/36e5)+' h '+Math.floor(d%36e5/6e4)+' min') : 'any moment';
+    const st={Success:'Success',Failure:'Failure','Partial Failure':'Partial failure'}[l.status]||'';
+    $('lMode').innerHTML = past? `<span class="lamp ${l.status==='Success'?'go':l.status?'red':''}">Simulated replay</span> flew ${when.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${st?' · real result: <b>'+st+'</b>':''}`
+                               : `<span class="lamp amber">Simulated preview</span> launches in ${cd}`;
+    let bl=''; const B=LP&&LP.b;
+    if(LP&&LP.expended) bl=`${B&&B.serial?esc(B.serial)+': ':''}booster expended, no landing attempt.`;
+    else if(LP){ const where=LP.place? esc(LP.place)+(LP.abbrev&&LP.abbrev!==LP.place?' ('+esc(LP.abbrev)+')':'') : ({ship:'a drone ship',pad:'a landing zone',tower:'a tower catch',ocean:'a splashdown at sea'})[LP.kind];
+      bl=`${B&&B.serial?'Booster '+esc(B.serial)+(B.flight?', '+ordinal(B.flight)+' flight':'')+'. ':''}${past?'Landing':'Planned landing'}: ${where}${LP.km>5?', ~'+Math.round(LP.km)+' km downrange':''}.`;
+      if(past&&LP.fromData) bl+= LP.success===true? ' <b>Landed.</b>' : LP.success===false? ' <b>Landing failed.</b>' : '';
+      if(!LP.fromData) bl+=' <span class="note">(typical plan; no landing data for this flight)</span>'; }
+    $('lBoosterInfo').innerHTML=bl; $('lBoosterInfo').hidden=!bl;
+    const v=l.video; const a=$('lVideo');
+    if(v&&/^https:\/\//i.test(v.url)){ a.href=v.url; a.textContent=(past?'Watch the real launch':'Official webcast')+(v.official?'':' (unofficial stream)')+' ↗'; a.hidden=false; } else { a.hidden=true; a.removeAttribute('href'); }
+    $('lVideoNone').hidden=!!(v&&v.url)||past; }
   function fmtT(s){ const sg=s<0?'T−':'T+'; s=Math.abs(Math.round(s)); return sg+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
   function restart(){ t=-12; running=true; lastAlt=0; userMoved=false;
     // reattach everything
@@ -2062,6 +2136,9 @@ VIEWS.launch = (()=>{
     info.stages[1].position.set(0,0,0); info.stages[1].rotation.set(0,0,0); info.stages[2].position.set(0,0,0); info.stages[3].position.set(0,0,0);
     info.fairingHalves.forEach(h=>{ h.userData.base.add(h); h.position.set(0,0,0); h.rotation.set(0,0,0); h.visible=true; });
     if(satellite){ scene.remove(satellite); satellite=null; }
+    if(booster){ boosterRig.remove(booster); booster=null; } bLegs=[]; bPlume=null; bFail=0; bLanded=false; boosterRig.visible=false;
+    { const lb=$('lCtl').querySelector('[data-c=booster]'); if(lb) lb.disabled=true; } if(camMode==='booster') camMode='chase';
+    landPool.forEach(q=>{ q.life=0; q.s.visible=false; }); $('lBoostSec').hidden=true;
     plumes.s1.visible=false; plumes.b.forEach(p=>p.visible=false); plumes.s2.visible=false;
     events.forEach((e,i)=>{ e.done=false; const el=$('ev'+i); el&&el.classList.remove('done'); });
     smokePool.forEach(p=>{p.life=0;p.s.visible=false;});
@@ -2077,7 +2154,13 @@ VIEWS.launch = (()=>{
       case 'ign': plumes.s1.visible=true; plumes.b.forEach(p=>p.visible=true); break;
       case 'lift': if(towerG.userData.arm) towerG.userData.arm.rotation.y=.9; break;
       case 'bsep': info.boosters.forEach(b=>{ const out=b.userData.out.clone().applyQuaternion(pivot.quaternion); b.children.forEach(c=>{ if(c.userData.len) c.visible=false; }); detach(b,out.multiplyScalar(6).add(up.clone().multiplyScalar(-4)),new THREE.Vector3(out.z*.4,0,-out.x*.4)); }); break;
-      case 'meco': plumes.s1.visible=false; detach(info.stages[1],up.clone().multiplyScalar(-6),new THREE.Vector3(.05,0,.15)); break;
+      case 'meco': plumes.s1.visible=false;
+        if(LP&&!LP.expended){ booster=info.stages[1].clone(true); booster.position.set(0,0,0); booster.rotation.set(0,0,0); boosterRig.add(booster);
+          booster.traverse(o=>{ if(o.userData&&o.userData.len) { bPlume=bPlume||o; o.visible=false; } });
+          booster.traverse(o=>{ if(o.isMesh&&o.material===MAT.leg&&o.geometry.parameters&&o.geometry.parameters.height>=3){ o.rotation.order='YXZ'; bLegs.push({m:o,p:o.position.clone(),h:o.geometry.parameters.height}); } });
+          const lb=$('lCtl').querySelector('[data-c=booster]'); if(lb) lb.disabled=false; $('lBoostSec').hidden=false; }
+        detach(info.stages[1],up.clone().multiplyScalar(-6),new THREE.Vector3(.05,0,.15)); break;
+      case 'land': if(LP&&LP.success===false&&L.kind==='past'&&LP.fromData) bFail=.001; break;
       case 'ses': plumes.s2.visible=true; break;
       case 'fair': info.fairingHalves.slice().forEach(h=>{ const dir=new THREE.Vector3(h.userData.dir,0,0).applyQuaternion(pivot.quaternion); h.parent.updateMatrixWorld(); detach(h,dir.multiplyScalar(5).add(up.clone().multiplyScalar(-3)),new THREE.Vector3(0,0,-h.userData.dir*.5)); }); break;
       case 'seco': plumes.s2.visible=false; break;
@@ -2085,14 +2168,17 @@ VIEWS.launch = (()=>{
         for(const s of [-1,1]){ const pn=new THREE.Mesh(new THREE.BoxGeometry(info.coreR*3,.05,info.coreR*.8),new THREE.MeshStandardMaterial({color:0x1b3d8f,metalness:.6,roughness:.3})); pn.position.x=s*info.coreR*2; sat.add(pn); }
         info.stages[3].add(sat); sat.position.y=info.height-info.coreR*1.2; satellite=detach(sat,up.clone().multiplyScalar(1.5),new THREE.Vector3(0,.2,0),1e9); break; }
     }
-    if(['lift','maxq','meco','seco','bsep','fair','deploy','land'].includes(e.k)) toast(e.n);
+    if(['lift','maxq','meco','seco','bsep','fair','deploy','land','entry','lburn'].includes(e.k)) toast(e.n);
+    if(e.k==='meco'&&booster&&camMode!=='booster') setTimeout(()=>toast('Booster separated: press “Booster” to follow it down'),1800);
+    if(e.k==='land'&&camMode==='booster') big(LP.kind==='tower'?'CAUGHT':LP.kind==='ocean'?'SPLASHDOWN':bFail?'LANDING FAILED':'TOUCHDOWN');
     if(e.k==='lift') big('LIFTOFF'); if(e.k==='seco') big('ORBIT');
     if(['meco','bsep','fair'].includes(e.k)) flash(.22); if(e.k==='ign') flash(.12); if(e.k==='meco'||e.k==='seco') LaunchAudio.beep(660,.15); }
   let toastT=0, bigT=0;
   function toast(s){ const el=$('lToast'); el.textContent=s; el.style.opacity=1; toastT=3; }
   function big(s){ const el=$('lBig'); el.textContent=s; el.style.opacity=1; bigT=2.2; }
-  function setCam(m,reset){ camMode=m; document.querySelectorAll('#lCtl [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===m)); controls.enabled = m==='free' || m==='chase' || m==='side';
+  function setCam(m,reset){ camMode=m; document.querySelectorAll('#lCtl [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===m)); controls.enabled = m==='free' || m==='chase' || m==='side' || m==='booster';
     Cockpit.show(m==='cockpit'); camera.up.set(0,1,0); if(m==='cockpit') return;
+    if(m==='booster'&&booster){ const h=info.s1Top||40; camera.position.set(h*1.6,h*.6,h*2.2); controls.target.set(0,h*.5,0); userMoved=false; return; }
     if(reset||m!=='free'){ const h=info?info.height:60; const off = m==='side'? new THREE.Vector3(0,h*.2,h*2.6) : new THREE.Vector3(h*1.1,h*.05,h*1.5); camera.position.copy(off); controls.target.set(0,h*.5,0); } }
   document.querySelectorAll('#lCtl [data-c]').forEach(b=>b.onclick=()=>setCam(b.dataset.c));
   document.querySelectorAll('#lCtl [data-w]').forEach(b=>b.onclick=()=>{ warp=+b.dataset.w; document.querySelectorAll('#lCtl [data-w]').forEach(x=>x.classList.toggle('on',x===b)); });
@@ -2119,8 +2205,26 @@ VIEWS.launch = (()=>{
     const p=prof(Math.max(t,0)); const alt=p.alt*1000, dr=p.dr*1000, g=gamma(Math.max(t,0));
     // move the world, keep rocket near origin
     const lift = t<0?0:alt;
-    earthPivot.position.set(0,-RE-lift,0); earthPivot.rotation.z = dr/RE;
+    const followB = camMode==='booster'&&booster; let bs=null;
+    if(booster){ bs=bState(t); }
+    if(followB){ const legDrop=bLegs.reduce((m,L)=>Math.max(m,-(L.p.y-.83*L.h)),0)*smooth(LP.tl-8,LP.tl-6,t); const deck = (LP.kind==='ship'?6.35: LP.kind==='ocean'?-2 : LP.kind==='tower'?40 : 1.4)+legDrop;
+      earthPivot.position.set(0,-RE-(bs.alt*1000+deck),0); earthPivot.rotation.z = bs.dr*1000/RE;
+      if(LP.km<5) earthPivot.position.z=-900; else earthPivot.position.z=0; }
+    else { earthPivot.position.set(0,-RE-lift,0); earthPivot.rotation.z = dr/RE; earthPivot.position.z=0; }
+    pivot.visible=!followB; detached.forEach(d=>d.g.visible=!followB); if(satellite) satellite.visible=!followB; boosterRig.visible=!!followB;
     pivot.rotation.z = -(Math.PI/2-g);
+    if(booster&&bs){ // booster attitude, burns, legs, touchdown
+      const tl=LP.tl, burn = (t>bT0+15&&t<bT0+(LP.kind==='ship'||LP.kind==='ocean'?32:55)) || (t>bTe&&t<bTe+20) || (t>tl-30&&t<tl);
+      let tilt=bs.tilt; if(bFail){ bFail+=dt*Math.min(warp,2); tilt=Math.min(1.45,bFail*.8); }
+      booster.rotation.set(0,0,-tilt);
+      if(bPlume){ bPlume.visible=burn; if(burn){ const f=.85+Math.random()*.3; const k=t>tl-30?.55:1; bPlume.scale.set(k*f,k*f*1.1,k*f); } }
+      const kl=smooth(tl-8,tl-6,t); bLegs.forEach(L=>{ L.m.rotation.x=-.62*kl; const a=Math.atan2(L.p.z,L.p.x); L.m.position.set(L.p.x+Math.cos(a)*L.h*.32*kl, L.p.y-L.h*.42*kl, L.p.z+Math.sin(a)*L.h*.32*kl); });
+      if(followB&&t>tl-6&&t<tl+3&&running&&!bLanded){ for(let k=0;k<3;k++) landPuff(new THREE.Vector3((Math.random()-.5)*12,LP.kind==='ship'?7:2,(Math.random()-.5)*12),new THREE.Vector3((Math.random()-.5)*30,3+Math.random()*6,(Math.random()-.5)*30),12,4); }
+      if(t>=tl) bLanded=true;
+      const b2=bState(t+1), sp=Math.hypot(b2.alt-bs.alt,b2.dr-bs.dr)*3600;
+      const bbEnd=bT0+(LP.kind==='ship'||LP.kind==='ocean'?32:55); const ph= t<bT0+15?'Flipping': t<bbEnd?(LP.kind==='ship'||LP.kind==='ocean'?'Trim burn':'Boostback burn'): t<bTe?'Coasting': t<bTe+20?'Entry burn': t<tl-30?'Falling, steering with grid fins': t<tl?'Landing burn': bFail?'Landing failed':'Landed';
+      $('lBoost').textContent=`${bs.alt.toFixed(bs.alt<10?2:0)} km · ${Math.round(t>=tl?0:sp).toLocaleString()} km/h · ${ph}`; }
+    landPool.forEach(q=>{ if(q.life<=0){ q.s.visible=false; return; } q.life-=dt; q.s.position.addScaledVector(q.v,dt); q.v.multiplyScalar(.97); const a=q.life/q.max; const sz=q.size*(1+(1-a)*3); q.s.scale.set(sz,sz,1); q.s.material.opacity=Math.min(.7,a*.8); });
     // events
     events.forEach((e,i)=>{ if(!e.done&&t>=e.t){ e.done=true; $('ev'+i)?.classList.add('done'); fire(e); const now=$('lNow'); now.innerHTML=`<b>${e.n}.</b> ${e.d}`; } });
     // plume flicker & altitude expansion
@@ -2137,7 +2241,7 @@ VIEWS.launch = (()=>{
     // vapor cone around max-Q
     vapor.material.opacity = t>52&&t<82 ? .22*Math.sin((t-52)/30*Math.PI)*(0.85+Math.random()*.3) : 0;
     // sky & environment by altitude
-    const ka=alt/1000; const s1=smooth(0,35,ka), s2=smooth(25,90,ka);
+    const ka=(followB? bs.alt*1000 : alt)/1000; const s1=smooth(0,35,ka), s2=smooth(25,90,ka);
     const top=new THREE.Color(0x2f6fc4).lerp(new THREE.Color(0x061230),s1).lerp(new THREE.Color(0x000000),s2);
     const bot=new THREE.Color(0xbcd8f3).lerp(new THREE.Color(0x4c78b8),s1).lerp(new THREE.Color(0x02040a),s2);
     skyMat.uniforms.top.value.copy(top); skyMat.uniforms.bot.value.copy(bot); sky.position.copy(camera.position);
@@ -2147,12 +2251,12 @@ VIEWS.launch = (()=>{
     if(!scene.fog) scene.fog=new THREE.Fog(0xbcd8f3,1,1); scene.fog.color.copy(bot); const fk=smooth(15,30,ka); scene.fog.near=lerp(3000+ka*2000,1e9,fk); scene.fog.far=lerp(40000+ka*30000,2e9,fk);
     hemi.intensity=.75-.35*s2;
     // camera
-    const H=info.height; const center=new THREE.Vector3(0,H*.5,0).applyQuaternion(pivot.quaternion);
+    const H=followB? (info.s1Top||40) : info.height; const center= followB? new THREE.Vector3(0,H*.5,0).applyEuler(booster.rotation) : new THREE.Vector3(0,H*.5,0).applyQuaternion(pivot.quaternion);
     if(camMode==='cockpit'){ const f=thrustDir(); const gup=new THREE.Vector3(-f.y,f.x,0); const top=new THREE.Vector3(0,H*1.02,0).applyQuaternion(pivot.quaternion).add(f.clone().multiplyScalar(2));
       camera.position.copy(top); camera.up.copy(gup); camera.lookAt(top.clone().add(f.clone().applyAxisAngle(new THREE.Vector3(0,0,1),-0.42))); if(camera.fov!==72){ camera.fov=72; camera.updateProjectionMatrix(); } }
     else if(camMode==='pad'){ const padCam=new THREE.Vector3(-260,25,320); ground.localToWorld(camWorld.copy(padCam)); camera.position.copy(camWorld); camera.lookAt(center); camera.fov=lerp(camera.fov, clamp(50-Math.log10(1+alt/50)*14,3,50),.08); camera.updateProjectionMatrix(); }
     else { if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } const delta=center.clone().sub(controls.target); controls.target.add(delta); camera.position.add(delta);
-      if(camMode==='chase'&&!userMoved&&t>25){ const k=smooth(25,240,t); const off=new THREE.Vector3(lerp(H*1.1,-H*.6,k),lerp(H*.05,H*1.3,k),lerp(H*1.5,H*2.4,k)); camera.position.lerp(center.clone().add(off),.02); }
+      if(camMode==='chase'&&!userMoved&&t>25&&!followB){ const k=smooth(25,240,t); const off=new THREE.Vector3(lerp(H*1.1,-H*.6,k),lerp(H*.05,H*1.3,k),lerp(H*1.5,H*2.4,k)); camera.position.lerp(center.clone().add(off),.02); }
       controls.update(); }
     // HUD
     $('lClock').textContent=fmtT(t);
@@ -2168,7 +2272,7 @@ VIEWS.launch = (()=>{
     const thr=Cockpit.update({t,alt:t<0?0:p.alt,v:t<0?0:p.v,dr:t<0?0:p.dr,gammaDeg:g*180/Math.PI,gl,met:fmtT(t),s1on:plumes.s1.visible,bon:plumes.b.some(x=>x.visible),s2on:plumes.s2.visible,stage1Gone:s1Gone,events})||0;
     const thrNow = t<-3?0: t<0? (t+3)/3: plumes.s1.visible? (t>45&&t<78?.72:1) : plumes.s2.visible?1:0;
     LaunchAudio.update(t,thrNow,p.alt,!plumes.s1.visible&&plumes.s2.visible);
-    const shake = running? (t>-3&&t<18? .5*(1-Math.max(0,t)/18)+.15 : 0) + (t>50&&t<80? .45*Math.sin((t-50)/30*Math.PI):0) : 0;
+    const shake = running&&!followB? (t>-3&&t<18? .5*(1-Math.max(0,t)/18)+.15 : 0) + (t>50&&t<80? .45*Math.sin((t-50)/30*Math.PI):0) : 0;
     if(shake>0.01){ const amp = camMode==='cockpit'? .02*shake : H*.004*shake; camera.position.x+=(Math.random()-.5)*amp; camera.position.y+=(Math.random()-.5)*amp; if(camMode==='cockpit') camera.rotation.z+=(Math.random()-.5)*.006*shake;
       const d=document.querySelector('#cockpit .dash'); if(d) d.style.transform=`translate(${((Math.random()-.5)*4*shake).toFixed(1)}px,${((Math.random()-.5)*4*shake).toFixed(1)}px)`; }
     profAcc+=dt; if(profAcc>.25){ profAcc=0; drawProfile(); }

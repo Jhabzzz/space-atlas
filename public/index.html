@@ -171,6 +171,10 @@ table.kv td:first-child{color:var(--ink-2);width:44%;padding-right:8px}
 #lStage{margin-top:10px}
 .bar{height:6px;background:var(--console-lo);margin-top:10px;border:1px solid var(--groove)}.bar i{display:block;height:100%;background:var(--amber);width:0}
 #lNow{font-size:13px;margin-top:6px;min-height:76px}
+.lmode{font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lmode .lamp{font-weight:700}
+.lbinfo{font-size:12.5px;margin-top:8px}
+.vlink{display:inline-block;margin-top:8px;font-weight:700;color:var(--amber-ink);text-decoration:underline}
+#lCtl button[disabled]{opacity:.45;cursor:not-allowed}
 #lNow b{font-weight:700}
 #lProf{width:100%;height:110px;display:block;margin-top:6px;background:#1b211c;border:1px solid #000}
 #lLog .ev{display:flex;gap:10px;font-size:12px;padding:4px 14px;color:var(--ink-3)}
@@ -410,11 +414,15 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
       <div class="bar"><i id="lBar"></i></div>
       <p class="note">Simulated ascent based on a typical flight profile. This is not live telemetry.</p>
     </div>
+    <div class="sec" id="lBoostSec" hidden><div class="lbl">Booster</div><div class="readout small" id="lBoost" aria-live="off">—</div></div>
     <div class="sec" id="lSys"></div>
     <div class="sec"><div class="lbl">Altitude against distance downrange</div><canvas id="lProf" width="600" height="220"></canvas></div>
   </aside>
   <aside class="right panel" id="lInfo">
-    <div class="sec"><div class="lbl" id="lWho"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div></div>
+    <div class="sec"><div id="lMode" class="lmode"></div><div class="lbl" id="lWho" style="margin-top:8px"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div>
+      <p id="lBoosterInfo" class="lbinfo" hidden></p>
+      <p class="note" style="margin-top:6px">A simulation of a typical flight for this rocket, not footage or live telemetry.</p>
+      <a id="lVideo" class="vlink" target="_blank" rel="noopener noreferrer" hidden></a><p id="lVideoNone" class="note" hidden>The webcast link appears here once it is announced.</p></div>
     <div class="sec"><div class="lbl">What’s happening now</div><div id="lNow"></div></div>
     <div class="lbl" style="padding:10px 14px 4px">Flight events</div>
     <div id="lLog" class="scroll" style="flex:1"></div>
@@ -422,7 +430,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
   <div id="lCtl" class="panel">
     <button id="lRestart" class="go">Restart</button><span class="sep"></span>
     <button data-w="1">1×</button><button data-w="5">5×</button><button data-w="10" class="on">10×</button><button data-w="25">25×</button><span class="sep"></span>
-    <button data-c="chase" class="on">Chase</button><button data-c="pad">Pad camera</button><button data-c="side">Side</button><button data-c="free">Free look</button><button data-c="cockpit">Cockpit</button><span class="sep"></span>
+    <button data-c="chase" class="on">Chase</button><button data-c="pad">Pad camera</button><button data-c="side">Side</button><button data-c="free">Free look</button><button data-c="cockpit">Cockpit</button><button data-c="booster" hidden disabled title="Follow the first stage back to its landing (after stage separation)">Booster</button><span class="sep"></span>
     <button id="lSound" aria-pressed="false">Sound off</button><button id="lToHangar">Inspect the rocket</button>
   </div>
   <div id="lFlash"></div>
@@ -496,6 +504,6 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
 <script src="/vendor/three-r128-OrbitControls.js"></script>
 <script src="/vendor/astronomy-engine-2.1.19.min.js"></script>
 <script src="/vendor/satellite-5.0.0.min.js"></script>
-<script src="/js/app.09782b0ab9.js"></script>
+<script src="/js/app.3831d53e8b.js"></script>
 </body>
 </html>

@@ -132,7 +132,7 @@ VIEWS.earth = (()=>{
       <div class="meta">${l.rocket}${rocketKey(l.rocket)!=='generic'?`, ${rk.height} m tall`:''}</div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${l.pad}, ${l.site}</span><span class="meta mono" style="margin:0">${fmtLL(l.lat,l.lon)}</span>${l.orbit&&l.orbit!=='N/A'?`<span class="meta" style="margin:0">Target orbit ${l.orbit}</span>`:''}</div>
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
-      <div class="acts"><button class="go" id="eWatch">Watch the launch</button><button id="eInspect">Inspect the ${rk.name}</button></div>`;
+      <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
     $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); controls.autoRotate=true; renderList(); };
     $('eWatch').onclick=()=>show('launch',l); $('eInspect').onclick=()=>show('hangar',rocketKey(l.rocket)); }
 
