@@ -7,7 +7,7 @@ trim it, and let Vercel's CDN cache it so visitors never hit the sources directl
 |---|---|---|---|
 | `launches.js` | `/api/launches` | Launch Library 2 (The Space Devs), mirror as backup | 15 min |
 | `iss.js` | `/api/iss` | CelesTrak (ISS orbit) + Launch Library 2 (crew) | 30 min |
-| `sats.js` | `/api/sats` | CelesTrak satellite counts | 6 h (falls back to the copy in `public/data/tle.json`, saved twice a day by a GitHub Action) |
+| `sats.js` | `/api/sats` | CelesTrak satellite counts | 6 h |
 | `craft.js` | `/api/craft` | NASA JPL Horizons (spacecraft positions) | 1 h |
 | `boosters.js` | `/api/boosters` | Launch Library 2 detailed records: booster serial, landing, webcast (nearest 30 launches) | 3 h |
 | `media.js` | `/api/media` | Wikimedia Commons photos (free licenses only) with author and license | 1 week |
