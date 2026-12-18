@@ -180,6 +180,11 @@ figure.pic figcaption{font-size:10.5px;line-height:1.35;color:var(--ink-3);margi
 figure.pic figcaption a{color:inherit;text-decoration:underline}
 .row img.thumb{width:56px;height:56px;object-fit:cover;border-radius:5px;flex-shrink:0;margin-right:10px;background:var(--console-lo)}
 #lPhoto figure.pic img{max-height:180px}
+.drawer{overflow:auto}
+.drawer figure.pic{float:right;width:min(300px,36%);margin:0 0 8px 16px}
+.drawer figure.pic img{max-height:170px}
+.drawer .acts,.drawer table{clear:right}
+@media (max-width:760px){ .drawer figure.pic{float:none;width:100%;margin:8px 0} .drawer figure.pic img{max-height:150px} }
 .vlink{display:inline-block;margin-top:8px;font-weight:700;color:var(--amber-ink);text-decoration:underline}
 #lCtl button[disabled]{opacity:.45;cursor:not-allowed}
 #lNow b{font-weight:700}
