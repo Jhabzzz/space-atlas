@@ -19,7 +19,7 @@ async function vectors(id, t0, t1){
     const r = await fetch('https://ssd.jpl.nasa.gov/api/horizons.api?'+p, { headers:{'User-Agent':'orbitals (vercel)'}, signal:ctl.signal });
     if(!r.ok) throw new Error('horizons '+r.status);
     const txt = (await r.json()).result || '';
-    const name = (txt.match(/Target body name:\s*(.+?)\s{2,}/)||[])[1] || '';
+    const name = ((txt.match(/Target body name:\s*(.+?)\s*\{source/)||txt.match(/Target body name:\s*(.+)/)||[])[1] || '').trim();
     const body = txt.split('$$SOE')[1]; if(!body) throw new Error('no ephemeris: '+txt.slice(0,160).replace(/\s+/g,' '));
     const rows = body.split('$$EOE')[0].trim().split(/\r?\n/).map(l=>l.split(',').map(s=>s.trim()));
     const xyz = rows.map(c=>[+c[2],+c[3],+c[4]]);
@@ -27,7 +27,9 @@ async function vectors(id, t0, t1){
     return { name, xyz };
   } finally { clearTimeout(tm); }
 }
-// a few at a time: Horizons is a shared public service
+// Horizons is a shared public service that answers 503 when asked too fast: two at a time, retry once after a pause
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function withRetry(fn){ try{ return await fn(); } catch(e){ if(!/503|429|abort/i.test(String(e.message||e))) throw e; await sleep(1500); return fn(); } }
 async function pool(items, n, fn){ const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:n}, async()=>{ while(i<items.length){ const k=i++; out[k]=await fn(items[k]).then(v=>({ok:v}),e=>({err:String(e.message||e)})); } }));
   return out; }
@@ -35,7 +37,7 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 export default async function handler(req,res){
   const t0 = new Date(); t0.setUTCSeconds(0,0); const t1 = new Date(t0.getTime()+864e5);
   const names = Object.keys(CRAFT);
-  const [earth, ...rest] = await pool(['399', ...names.map(n=>CRAFT[n])], 4, id=>vectors(id,t0,t1));
+  const [earth, ...rest] = await pool(['399', ...names.map(n=>CRAFT[n])], 2, id=>withRetry(()=>vectors(id,t0,t1)));
   res.setHeader('Access-Control-Allow-Origin','*');
   if(!earth.ok){ res.setHeader('Cache-Control','no-store'); return res.status(503).json({ error:'Earth: '+earth.err }); }
   const E = earth.ok.xyz; const craft = {}; const errors = {};
@@ -47,6 +49,8 @@ export default async function handler(req,res){
       earthKms: (dist(b,E[1])-dist(a,E[0]))*AU_KM/86400,     // average over the next day
       sunKms: (Math.hypot(...b)-au)*AU_KM/86400 }; });
   const ok = Object.keys(craft).length > 0;
-  res.setHeader('Cache-Control', ok? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store');
+  const complete = Object.keys(errors).length===0;
+  // a complete answer is kept for an hour; a partial one only 5 minutes, so missing craft are retried soon
+  res.setHeader('Cache-Control', !ok? 'no-store' : complete? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=300');
   res.status(ok?200:503).json({ source:'NASA JPL Horizons', at:t0.toISOString(), craft, errors: Object.keys(errors).length? errors : undefined });
 }
