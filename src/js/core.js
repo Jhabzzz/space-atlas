@@ -90,6 +90,15 @@ const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
 const LIVE_SITE='https://orbitals-app.vercel.app';
 // Booster/landing and webcast details arrive separately (/api/boosters) and are merged by launch id.
 let BOOSTERS=null;
+// Pictures: Wikimedia Commons photos by subject (/api/media), plus Launch Library 2's launch photos.
+const MEDIA={};
+async function loadMedia(){ try{ const j=await getJSON('/api/media',30000); if(j&&j.media&&typeof j.media==='object') for(const k in j.media){ const c=cleanImage(j.media[k]); if(c) MEDIA[k]=c; } }catch(e){}
+  const ip=$('issPhoto'); if(ip&&MEDIA.iss) ip.innerHTML=photo(MEDIA.iss,'The International Space Station'); }
+function launchPhoto(test){ const l=[...DATA.past,...DATA.up].find(x=>x.image&&test(x)); return l? l.image : null; }
+// A rocket's picture: its most recent real launch photo, else its Commons photo.
+function rocketPhoto(key){ return launchPhoto(l=>rocketKey(l.rocket)===key) || MEDIA['rocket:'+key] || null; }
+const SAT_MISSION={starlink:/starlink/i,oneweb:/oneweb/i,amazon:/amazon leo|kuiper/i,qianfan:/qianfan|thousand sails/i,guowang:/satnet|guowang/i,iridium:/iridium/i,ast:/bluebird/i};
+function satPhoto(id){ const re=SAT_MISSION[id]; return (re&&launchPhoto(l=>re.test(l.mission))) || MEDIA['sat:'+id] || null; }
 function mergeBoosters(){ if(!BOOSTERS) return; [...DATA.up,...DATA.past].forEach(l=>{ const x=l.id&&BOOSTERS[l.id]; if(!x) return; const c=cleanLaunch({booster:x.booster,video:x.video}); l.booster=c.booster; l.video=c.video; }); }
 async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); VIEWS.launch&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
 async function loadData(){ let got=null;

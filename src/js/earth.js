@@ -101,7 +101,7 @@ VIEWS.earth = (()=>{
     return d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   function renderList(){ const el=$('eList'); $('eCount').textContent=list.length+' listed';
     el.innerHTML=list.map((l,i)=>{ const s=stat(l), ms=new Date(l.net)-Date.now(); const cd = l.kind==='up'&&ms>0&&l.status!=='TBD';
-      return `<div class="row ${selected===l?'sel':''}" data-i="${i}"><div class="main"><div class="t1">${l.rocket}, ${l.provider}</div><div class="t2">${l.mission}</div>
+      return `<div class="row ${selected===l?'sel':''}" data-i="${i}">${photo(l.image,'','thumb')}<div class="main"><div class="t1">${l.rocket}, ${l.provider}</div><div class="t2">${l.mission}</div>
       <div class="t3">${flag(l.cc)}${l.site}</div><div class="t3">${when(l)}</div>${cd?`<div class="cd" data-cd="${i}">${fmtCd(ms)}</div>`:''}</div>${lampOf(s)}</div>`; }).join('') || '<div style="padding:20px 14px;color:var(--ink-2)">Nothing matches that search. Try a rocket name like Falcon, or a country code like CN.</div>'; }
   $('eList').addEventListener('click',e=>{ const it=e.target.closest('.row'); if(it) select(list[+it.dataset.i]); });
   $('eQ').addEventListener('input',e=>{ query=e.target.value.toLowerCase().trim(); refresh(); });
@@ -111,7 +111,7 @@ VIEWS.earth = (()=>{
   function renderNext(){ const n=nextLaunch(); if(!n){ $('eNext').style.display='none'; return; }
     const live = new Date(n.net)<=Date.now();
     $('eNext').innerHTML=`<div class="lbl">${live?'Launching now':'Next launch anywhere on Earth'}</div><div class="readout amber" id="eNextCd">${fmtCd(new Date(n.net)-Date.now())}</div>
-      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket}, ${n.provider}</div><div class="lbl" style="margin-top:2px">${flag(n.cc)}${n.site}</div>
+      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket}, ${n.provider}</div><div class="lbl" style="margin-top:2px">${flag(n.cc)}${n.site}</div>${photo(n.image||rocketPhoto(rocketKey(n.rocket)),n.rocket+', '+n.mission)}
       <button id="eNextGo" style="margin-top:8px">Show on the globe</button>`;
     $('eNextGo').onclick=()=>select(n); }
   function renderStats(){ $('eStatGrid').innerHTML=STATS.map(s=>`<div><div class="v">${s.v}</div><div class="k">${s.k}</div><div class="s">${s.s}</div></div>`).join(''); }
@@ -131,6 +131,7 @@ VIEWS.earth = (()=>{
     card.innerHTML=`<button class="x" id="eX">Close</button><div class="lbl">${l.provider}</div><h2 style="margin-top:2px">${l.mission}</h2>
       <div class="meta">${l.rocket}${rocketKey(l.rocket)!=='generic'?`, ${rk.height} m tall`:''}</div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${l.pad}, ${l.site}</span><span class="meta mono" style="margin:0">${fmtLL(l.lat,l.lon)}</span>${l.orbit&&l.orbit!=='N/A'?`<span class="meta" style="margin:0">Target orbit ${l.orbit}</span>`:''}</div>
+      ${photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission)}
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
       <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
     $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); controls.autoRotate=true; renderList(); };

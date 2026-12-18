@@ -173,6 +173,13 @@ table.kv td:first-child{color:var(--ink-2);width:44%;padding-right:8px}
 #lNow{font-size:13px;margin-top:6px;min-height:76px}
 .lmode{font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lmode .lamp{font-weight:700}
 .lbinfo{font-size:12.5px;margin-top:8px}
+/* photos */
+figure.pic{margin:10px 0 4px}
+figure.pic img{display:block;width:100%;height:auto;max-height:240px;object-fit:cover;border-radius:6px;background:var(--console-lo)}
+figure.pic figcaption{font-size:10.5px;line-height:1.35;color:var(--ink-3);margin-top:4px}
+figure.pic figcaption a{color:inherit;text-decoration:underline}
+.row img.thumb{width:56px;height:56px;object-fit:cover;border-radius:5px;flex-shrink:0;margin-right:10px;background:var(--console-lo)}
+#lPhoto figure.pic img{max-height:180px}
 .vlink{display:inline-block;margin-top:8px;font-weight:700;color:var(--amber-ink);text-decoration:underline}
 #lCtl button[disabled]{opacity:.45;cursor:not-allowed}
 #lNow b{font-weight:700}
@@ -419,7 +426,7 @@ body.touring #tourTip{display:block;position:fixed;z-index:72;background:var(--c
     <div class="sec"><div class="lbl">Altitude against distance downrange</div><canvas id="lProf" width="600" height="220"></canvas></div>
   </aside>
   <aside class="right panel" id="lInfo">
-    <div class="sec"><div id="lMode" class="lmode"></div><div class="lbl" id="lWho" style="margin-top:8px"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div>
+    <div class="sec"><div id="lMode" class="lmode"></div><div class="lbl" id="lWho" style="margin-top:8px"></div><h3 id="lName"></h3><div class="lbl" style="margin-top:4px" id="lPad"></div><div id="lPhoto"></div>
       <p id="lBoosterInfo" class="lbinfo" hidden></p>
       <p class="note" style="margin-top:6px">A simulation of a typical flight for this rocket, not footage or live telemetry.</p>
       <a id="lVideo" class="vlink" target="_blank" rel="noopener noreferrer" hidden></a><p id="lVideoNone" class="note" hidden>The webcast link appears here once it is announced.</p></div>

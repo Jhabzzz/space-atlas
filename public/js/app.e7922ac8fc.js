@@ -17,8 +17,26 @@ function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),
     landing: b&&b.landing? { attempt: b.landing.attempt===true? true : b.landing.attempt===false? false : null, success: b.landing.success===true? true : b.landing.success===false? false : null,
       type:cleanText(b.landing.type||'',12), place:cleanText(b.landing.place||'',80), abbrev:cleanText(b.landing.abbrev||'',20), km:Number.isFinite(+b.landing.km)&&b.landing.km!==null? +b.landing.km : null } : null })) : [];
+  o.image = cleanImage(l.image);
   o.video = l.video&&/^https:\/\/[^\s"'<>]+$/i.test(l.video.url||'')? { url:String(l.video.url), title:cleanText(l.video.title||'',140), official:!!l.video.official } : null;
   return o; }
+
+// Pictures may only come from the hosts the site trusts (Launch Library 2's image store and Wikimedia).
+const IMG_HOSTS=/^https:\/\/(thespacedevs-prod\.nyc3\.digitaloceanspaces\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org)\//i;
+function cleanImage(i){ if(!i||typeof i!=='object') return null; const src=String(i.thumb||i.src||''), full=String(i.full||i.src||i.thumb||'');
+  if(!IMG_HOSTS.test(src)||/["'<>\s]/.test(src)) return null;
+  const link=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''))? String(u) : '';
+  return { src, full: IMG_HOSTS.test(full)&&!/["'<>\s]/.test(full)? full : src, w:+i.w||0, h:+i.h||0, name:cleanText(i.name||'',120),
+    credit:cleanText(i.credit||'',160), license:cleanText(i.license||'',60), licenseUrl:link(i.licenseUrl), page:link(i.page) }; }
+// A credited photo. size: 'hero' (wide, in cards) or 'thumb' (small, in lists).
+function photo(m,alt,size='hero'){ if(!m) return '';
+  if(size==='thumb') return `<img class="thumb" src="${esc(m.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">`;
+  const lic = m.license? (m.licenseUrl? `<a href="${esc(m.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.license)}</a>` : esc(m.license)) : '';
+  const src = m.page? `<a href="${esc(m.page)}" target="_blank" rel="noopener noreferrer">${m.page.includes('wikimedia')?'Wikimedia Commons':'source'}</a>` : 'Launch Library 2';
+  return `<figure class="pic"><img src="${esc(m.src)}" alt="${esc(alt||m.name||'')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${m.w&&m.h?` width="${m.w}" height="${m.h}"`:''}>`
+    +`<figcaption>${m.credit?'Photo: '+esc(m.credit)+' · ':''}${lic?lic+' · ':''}via ${src}</figcaption></figure>`; }
+// Hide any picture that fails to load instead of showing a broken icon (no inline handlers: the CSP forbids them).
+document.addEventListener('error',e=>{ const t=e.target; if(t&&t.tagName==='IMG'&&t.closest('.pic,.row')){ const f=t.closest('figure'); (f||t).remove(); } },true);
 
 // ================= DATA =================
 const SNAPSHOT_DATE = '2026-12-17T17:12:55.066Z';
@@ -1596,6 +1614,15 @@ const fresh=l=>Array.isArray(l)&&l.some(x=>isFinite(x.lat));
 const LIVE_SITE='https://orbitals-app.vercel.app';
 // Booster/landing and webcast details arrive separately (/api/boosters) and are merged by launch id.
 let BOOSTERS=null;
+// Pictures: Wikimedia Commons photos by subject (/api/media), plus Launch Library 2's launch photos.
+const MEDIA={};
+async function loadMedia(){ try{ const j=await getJSON('/api/media',30000); if(j&&j.media&&typeof j.media==='object') for(const k in j.media){ const c=cleanImage(j.media[k]); if(c) MEDIA[k]=c; } }catch(e){}
+  const ip=$('issPhoto'); if(ip&&MEDIA.iss) ip.innerHTML=photo(MEDIA.iss,'The International Space Station'); }
+function launchPhoto(test){ const l=[...DATA.past,...DATA.up].find(x=>x.image&&test(x)); return l? l.image : null; }
+// A rocket's picture: its most recent real launch photo, else its Commons photo.
+function rocketPhoto(key){ return launchPhoto(l=>rocketKey(l.rocket)===key) || MEDIA['rocket:'+key] || null; }
+const SAT_MISSION={starlink:/starlink/i,oneweb:/oneweb/i,amazon:/amazon leo|kuiper/i,qianfan:/qianfan|thousand sails/i,guowang:/satnet|guowang/i,iridium:/iridium/i,ast:/bluebird/i};
+function satPhoto(id){ const re=SAT_MISSION[id]; return (re&&launchPhoto(l=>re.test(l.mission))) || MEDIA['sat:'+id] || null; }
 function mergeBoosters(){ if(!BOOSTERS) return; [...DATA.up,...DATA.past].forEach(l=>{ const x=l.id&&BOOSTERS[l.id]; if(!x) return; const c=cleanLaunch({booster:x.booster,video:x.video}); l.booster=c.booster; l.video=c.video; }); }
 async function loadBoosters(){ try{ const j=await getJSON('/api/boosters',45000); if(j&&j.launches&&typeof j.launches==='object'){ BOOSTERS=j.launches; mergeBoosters(); VIEWS.launch&&VIEWS.launch.refreshInfo&&VIEWS.launch.refreshInfo(); } }catch(e){} }
 async function loadData(){ let got=null;
@@ -1875,7 +1902,7 @@ VIEWS.earth = (()=>{
     return d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   function renderList(){ const el=$('eList'); $('eCount').textContent=list.length+' listed';
     el.innerHTML=list.map((l,i)=>{ const s=stat(l), ms=new Date(l.net)-Date.now(); const cd = l.kind==='up'&&ms>0&&l.status!=='TBD';
-      return `<div class="row ${selected===l?'sel':''}" data-i="${i}"><div class="main"><div class="t1">${l.rocket}, ${l.provider}</div><div class="t2">${l.mission}</div>
+      return `<div class="row ${selected===l?'sel':''}" data-i="${i}">${photo(l.image,'','thumb')}<div class="main"><div class="t1">${l.rocket}, ${l.provider}</div><div class="t2">${l.mission}</div>
       <div class="t3">${flag(l.cc)}${l.site}</div><div class="t3">${when(l)}</div>${cd?`<div class="cd" data-cd="${i}">${fmtCd(ms)}</div>`:''}</div>${lampOf(s)}</div>`; }).join('') || '<div style="padding:20px 14px;color:var(--ink-2)">Nothing matches that search. Try a rocket name like Falcon, or a country code like CN.</div>'; }
   $('eList').addEventListener('click',e=>{ const it=e.target.closest('.row'); if(it) select(list[+it.dataset.i]); });
   $('eQ').addEventListener('input',e=>{ query=e.target.value.toLowerCase().trim(); refresh(); });
@@ -1885,7 +1912,7 @@ VIEWS.earth = (()=>{
   function renderNext(){ const n=nextLaunch(); if(!n){ $('eNext').style.display='none'; return; }
     const live = new Date(n.net)<=Date.now();
     $('eNext').innerHTML=`<div class="lbl">${live?'Launching now':'Next launch anywhere on Earth'}</div><div class="readout amber" id="eNextCd">${fmtCd(new Date(n.net)-Date.now())}</div>
-      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket}, ${n.provider}</div><div class="lbl" style="margin-top:2px">${flag(n.cc)}${n.site}</div>
+      <h3 style="margin-top:8px">${n.mission}</h3><div class="lbl">${n.rocket}, ${n.provider}</div><div class="lbl" style="margin-top:2px">${flag(n.cc)}${n.site}</div>${photo(n.image||rocketPhoto(rocketKey(n.rocket)),n.rocket+', '+n.mission)}
       <button id="eNextGo" style="margin-top:8px">Show on the globe</button>`;
     $('eNextGo').onclick=()=>select(n); }
   function renderStats(){ $('eStatGrid').innerHTML=STATS.map(s=>`<div><div class="v">${s.v}</div><div class="k">${s.k}</div><div class="s">${s.s}</div></div>`).join(''); }
@@ -1905,6 +1932,7 @@ VIEWS.earth = (()=>{
     card.innerHTML=`<button class="x" id="eX">Close</button><div class="lbl">${l.provider}</div><h2 style="margin-top:2px">${l.mission}</h2>
       <div class="meta">${l.rocket}${rocketKey(l.rocket)!=='generic'?`, ${rk.height} m tall`:''}</div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;align-items:center">${lampOf(s)}<span class="meta" style="margin:0">${when(l)}</span><span class="meta" style="margin:0">${flag(l.cc)}${l.pad}, ${l.site}</span><span class="meta mono" style="margin:0">${fmtLL(l.lat,l.lon)}</span>${l.orbit&&l.orbit!=='N/A'?`<span class="meta" style="margin:0">Target orbit ${l.orbit}</span>`:''}</div>
+      ${photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission)}
       ${l.desc?`<div class="desc">${l.desc}</div>`:''}
       <div class="acts"><button class="go" id="eWatch">${l.kind==='past'?'Replay it (simulation)':'Preview it (simulation)'}</button><button id="eInspect">Inspect the ${rk.name}</button>${l.video&&/^https:\/\//i.test(l.video.url)?`<a class="vlink" href="${esc(l.video.url)}" target="_blank" rel="noopener noreferrer">${l.kind==='past'?'Watch the real launch':'Official webcast'} ↗</a>`:''}</div>`;
     $('eX').onclick=()=>{ card.style.display='none'; selected=null; trajLine.clear(); controls.autoRotate=true; renderList(); };
@@ -2130,6 +2158,7 @@ VIEWS.launch = (()=>{
       bl=`${B&&B.serial?'Booster '+esc(B.serial)+(B.flight?', '+ordinal(B.flight)+' flight':'')+'. ':''}${past?'Landing':'Planned landing'}: ${where}${LP.km>5?', ~'+Math.round(LP.km)+' km downrange':''}.`;
       if(past&&LP.fromData) bl+= LP.success===true? ' <b>Landed.</b>' : LP.success===false? ' <b>Landing failed.</b>' : '';
       if(!LP.fromData) bl+=' <span class="note">(typical plan; no landing data for this flight)</span>'; }
+    $('lPhoto').innerHTML=photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission);
     $('lBoosterInfo').innerHTML=bl; $('lBoosterInfo').hidden=!bl;
     const v=l.video; const a=$('lVideo');
     if(v&&/^https:\/\//i.test(v.url)){ a.href=v.url; a.textContent=(past?'Watch the real launch':'Official webcast')+(v.official?'':' (unofficial stream)')+' ↗'; a.hidden=false; } else { a.hidden=true; a.removeAttribute('href'); }
@@ -2334,7 +2363,7 @@ VIEWS.hangar = (()=>{
     document.querySelectorAll('#hRows .row').forEach(r=>r.classList.toggle('sel',r.dataset.k===k)); renderSpec(); }
   function renderSpec(){ const s=ROCKETS[key];
     const ups=DATA.up.filter(l=>rocketKey(l.rocket)===key).length, pasts=DATA.past.filter(l=>rocketKey(l.rocket)===key).length;
-    $('hSpec').innerHTML=`<div class="sec"><div class="lbl">${s.maker}</div><h2 style="margin-top:2px">${s.name}</h2>
+    $('hSpec').innerHTML=`<div class="sec"><div class="lbl">${s.maker}</div><h2 style="margin-top:2px">${s.name}</h2>${photo(rocketPhoto(Object.keys(ROCKETS).find(k=>ROCKETS[k]===s)),s.name)}
       <table class="kv" style="margin-top:10px">
       <tr><td>Height</td><td><b>${s.height} m</b>, ${Math.round(s.height*3.281)} ft, roughly a ${Math.round(s.height/3)}-storey building</td></tr>
       <tr><td>Diameter</td><td>${s.dia} m</td></tr><tr><td>Liftoff mass</td><td>${s.mass}</td></tr>
@@ -2405,7 +2434,7 @@ VIEWS.moon = (()=>{
   let fly=null;
   function select(s,kind){ controls.autoRotate=false; const target=ll2v(s.lat,s.lon,1).applyQuaternion(moon.quaternion).normalize().multiplyScalar(2.2); fly={from:camera.position.clone(),to:target,t:0};
     const c=$('mCard'); c.style.display='block'; const far=Math.abs(s.lon)>90;
-    c.innerHTML=`<button class="x" id="mX">Close</button><div class="lbl">${s.who}${s.y?', '+s.y:''}</div><h2 style="margin-top:2px">${s.n}</h2>
+    c.innerHTML=`<button class="x" id="mX">Close</button><div class="lbl">${s.who}${s.y?', '+s.y:''}</div><h2 style="margin-top:2px">${s.n}</h2>${photo(MEDIA['site:'+s.n],s.n)}
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px"><span class="lamp ${col[kind]}">${kind==='crew'?'Crewed landing':kind==='next'?'Upcoming target':'Robotic lander'}</span><span class="meta" style="margin:0">${Math.abs(s.lat).toFixed(1)}°${s.lat>=0?'N':'S'}, ${Math.abs(s.lon).toFixed(1)}°${s.lon>=0?'E':'W'}</span><span class="meta" style="margin:0">${far?'Far side, never visible from Earth':'Near side'}${Math.abs(s.lat)>65?', south polar region':''}</span></div><div class="desc">${s.d}</div>`;
     $('mX').onclick=()=>{ c.style.display='none'; controls.autoRotate=true; }; }
   controls.addEventListener('start',()=>fly=null);
@@ -2479,8 +2508,8 @@ VIEWS.solar = (()=>{
   function select(o,quiet){ const d=o.d; follow=o; const p=o.obj.position.clone(); const dist = o.type==='planet'? Math.max(4,d.r*7) : (d.at&&d.at.au>20? 30: 6);
     if(!quiet) fly={fromC:camera.position.clone(),fromT:controls.target.clone(),toT:p.clone(),toC:p.clone().add(new THREE.Vector3(dist*.6,dist*.45,dist*.8)),t:0};
     const c=$('sCard'); c.style.display='block';
-    let body; if(o.type==='planet'){ const yr=d.P/365.256; const h=helio(d,(Date.now()-J2000)/864e5); body=`<div class="lbl">Planet</div><h2>${d.n}</h2><div class="meta">${h.au.toFixed(3)} AU from the Sun right now${ASTRO?'':' (approximate)'}. One orbit takes ${yr<2?Math.round(d.P)+' days':yr.toFixed(1)+' years'}, and sunlight takes ${Math.round(h.au*499.005/60)} minutes to arrive.</div><div class="desc">${d.info}</div>`; }
-    else { body=`<div class="lbl">${d.agency}</div><h2>${d.n}</h2><div class="meta">Launched ${d.launched}${LIVE_CRAFT[d.n]? `. Now ${LIVE_CRAFT[d.n].au.toFixed(2)} AU from the Sun and ${fmtKm(LIVE_CRAFT[d.n].earthKm)} from Earth` : d.at?`. About ${d.at.au} AU from the Sun (position approximate)`:d.approx?' (position on the map is approximate)':''}</div><div class="desc">${d.info}</div>`; }
+    let body; if(o.type==='planet'){ const yr=d.P/365.256; const h=helio(d,(Date.now()-J2000)/864e5); body=`<div class="lbl">Planet</div><h2>${d.n}</h2>${photo(MEDIA['planet:'+d.n],d.n)}<div class="meta">${h.au.toFixed(3)} AU from the Sun right now${ASTRO?'':' (approximate)'}. One orbit takes ${yr<2?Math.round(d.P)+' days':yr.toFixed(1)+' years'}, and sunlight takes ${Math.round(h.au*499.005/60)} minutes to arrive.</div><div class="desc">${d.info}</div>`; }
+    else { body=`<div class="lbl">${d.agency}</div><h2>${d.n}</h2>${photo(MEDIA['craft:'+d.n],d.n)}<div class="meta">Launched ${d.launched}${LIVE_CRAFT[d.n]? `. Now ${LIVE_CRAFT[d.n].au.toFixed(2)} AU from the Sun and ${fmtKm(LIVE_CRAFT[d.n].earthKm)} from Earth` : d.at?`. About ${d.at.au} AU from the Sun (position approximate)`:d.approx?' (position on the map is approximate)':''}</div><div class="desc">${d.info}</div>`; }
     if(o.type==='craft'&&LIVE_CRAFT[d.n]) body+=`<p class="note">Position from NASA JPL Horizons, ${new Date(craftAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.</p>`;
     c.innerHTML=`<button class="x" id="sX">Close</button>`+body; $('sX').onclick=()=>{ c.style.display='none'; follow=null; }; }
   controls.addEventListener('start',()=>{ fly=null; });
@@ -2607,7 +2636,7 @@ VIEWS.sats = (()=>{
   function overLand(lat,lon){ for(let i=0;i<LAND.length;i+=2){ if(Math.abs(LAND[i]/10-lat)<1.2){ let d=Math.abs(LAND[i+1]/10-lon); if(d>180) d=360-d; if(d<1.2/Math.max(.2,Math.cos(lat*Math.PI/180))) return true; } } return false; }
   // ---- UI: ISS panel ----
   const P=$('issPanel');
-  P.innerHTML=`<div class="sec"><h3>International Space Station</h3><div style="margin-top:6px" id="issLive" class="lamp live">Tracking</div>
+  P.innerHTML=`<div class="sec"><h3>International Space Station</h3><div id="issPhoto"></div><div style="margin-top:6px" id="issLive" class="lamp live">Tracking</div>
       <div class="statgrid" style="margin-top:10px">
         <div><div class="lbl">Latitude</div><div class="readout small" id="issLat">—</div></div><div><div class="lbl">Longitude</div><div class="readout small" id="issLon">—</div></div>
         <div><div class="lbl">Altitude</div><div class="readout small" id="issAlt">—</div></div><div><div class="lbl">Speed</div><div class="readout small" id="issSpd">—</div></div></div>
@@ -2642,7 +2671,7 @@ VIEWS.sats = (()=>{
     const c=CONSTELLATIONS.find(x=>x.id===id), d=$('satCard');
     if(!selected){ d.style.display='none'; return; }
     d.style.display='block';
-    d.innerHTML=`<button class="x" id="satX">Close</button><div class="lbl">${c.owner}</div><h2 style="margin-top:2px">${c.name}</h2>
+    d.innerHTML=`<button class="x" id="satX">Close</button><div class="lbl">${c.owner}</div><h2 style="margin-top:2px">${c.name}</h2>${photo(satPhoto(c.id),c.name)}
       <div class="meta"><span class="num" style="font-weight:700">${c.count}</span> ${c.countNote}</div>
       <div class="desc">${c.purpose}</div><div class="desc" style="color:var(--ink-2)">${c.facts}</div>
       <table class="kv" style="max-width:520px"><tr><td>Altitude</td><td>${c.alt}</td></tr><tr><td>Inclination</td><td>${c.inc}</td></tr><tr><td>Country</td><td>${c.cc}</td></tr></table>`;
@@ -2971,7 +3000,7 @@ async function refreshAll(){ const had=!!LIVE.launches; await loadData(); if(LIV
   setTimeout(refreshAll, live? 10*60*1000 : retryMs); if(!live) retryMs=Math.min(retryMs*2,120000); else retryMs=15000; }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LIVE.launches&&Date.now()-Date.parse(LIVE.launches)>15*60*1000) loadData().then(()=>VIEWS.earth.reload&&VIEWS.earth.reload()); });
 (async()=>{
-  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts(); loadBoosters();
+  await Promise.all([loadData(), fetchIssTle()]); fetchSatCounts(); loadBoosters(); loadMedia();
   setInterval(renderSource,60*1000);
   VIEWS.earth.init();
   show('earth');

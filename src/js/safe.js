@@ -16,5 +16,23 @@ function cleanLaunch(l){ const o={}; if(!l||typeof l!=='object') return o;
   o.booster = Array.isArray(l.booster)? l.booster.slice(0,3).map(b=>({ serial:cleanText(b&&b.serial||'',20), flight:Number.isFinite(+(b&&b.flight))&&b.flight!==null? +b.flight : null, reused:!!(b&&b.reused),
     landing: b&&b.landing? { attempt: b.landing.attempt===true? true : b.landing.attempt===false? false : null, success: b.landing.success===true? true : b.landing.success===false? false : null,
       type:cleanText(b.landing.type||'',12), place:cleanText(b.landing.place||'',80), abbrev:cleanText(b.landing.abbrev||'',20), km:Number.isFinite(+b.landing.km)&&b.landing.km!==null? +b.landing.km : null } : null })) : [];
+  o.image = cleanImage(l.image);
   o.video = l.video&&/^https:\/\/[^\s"'<>]+$/i.test(l.video.url||'')? { url:String(l.video.url), title:cleanText(l.video.title||'',140), official:!!l.video.official } : null;
   return o; }
+
+// Pictures may only come from the hosts the site trusts (Launch Library 2's image store and Wikimedia).
+const IMG_HOSTS=/^https:\/\/(thespacedevs-prod\.nyc3\.digitaloceanspaces\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org)\//i;
+function cleanImage(i){ if(!i||typeof i!=='object') return null; const src=String(i.thumb||i.src||''), full=String(i.full||i.src||i.thumb||'');
+  if(!IMG_HOSTS.test(src)||/["'<>\s]/.test(src)) return null;
+  const link=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''))? String(u) : '';
+  return { src, full: IMG_HOSTS.test(full)&&!/["'<>\s]/.test(full)? full : src, w:+i.w||0, h:+i.h||0, name:cleanText(i.name||'',120),
+    credit:cleanText(i.credit||'',160), license:cleanText(i.license||'',60), licenseUrl:link(i.licenseUrl), page:link(i.page) }; }
+// A credited photo. size: 'hero' (wide, in cards) or 'thumb' (small, in lists).
+function photo(m,alt,size='hero'){ if(!m) return '';
+  if(size==='thumb') return `<img class="thumb" src="${esc(m.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">`;
+  const lic = m.license? (m.licenseUrl? `<a href="${esc(m.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.license)}</a>` : esc(m.license)) : '';
+  const src = m.page? `<a href="${esc(m.page)}" target="_blank" rel="noopener noreferrer">${m.page.includes('wikimedia')?'Wikimedia Commons':'source'}</a>` : 'Launch Library 2';
+  return `<figure class="pic"><img src="${esc(m.src)}" alt="${esc(alt||m.name||'')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${m.w&&m.h?` width="${m.w}" height="${m.h}"`:''}>`
+    +`<figcaption>${m.credit?'Photo: '+esc(m.credit)+' · ':''}${lic?lic+' · ':''}via ${src}</figcaption></figure>`; }
+// Hide any picture that fails to load instead of showing a broken icon (no inline handlers: the CSP forbids them).
+document.addEventListener('error',e=>{ const t=e.target; if(t&&t.tagName==='IMG'&&t.closest('.pic,.row')){ const f=t.closest('figure'); (f||t).remove(); } },true);

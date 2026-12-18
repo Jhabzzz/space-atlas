@@ -32,7 +32,7 @@ VIEWS.moon = (()=>{
   let fly=null;
   function select(s,kind){ controls.autoRotate=false; const target=ll2v(s.lat,s.lon,1).applyQuaternion(moon.quaternion).normalize().multiplyScalar(2.2); fly={from:camera.position.clone(),to:target,t:0};
     const c=$('mCard'); c.style.display='block'; const far=Math.abs(s.lon)>90;
-    c.innerHTML=`<button class="x" id="mX">Close</button><div class="lbl">${s.who}${s.y?', '+s.y:''}</div><h2 style="margin-top:2px">${s.n}</h2>
+    c.innerHTML=`<button class="x" id="mX">Close</button><div class="lbl">${s.who}${s.y?', '+s.y:''}</div><h2 style="margin-top:2px">${s.n}</h2>${photo(MEDIA['site:'+s.n],s.n)}
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px"><span class="lamp ${col[kind]}">${kind==='crew'?'Crewed landing':kind==='next'?'Upcoming target':'Robotic lander'}</span><span class="meta" style="margin:0">${Math.abs(s.lat).toFixed(1)}°${s.lat>=0?'N':'S'}, ${Math.abs(s.lon).toFixed(1)}°${s.lon>=0?'E':'W'}</span><span class="meta" style="margin:0">${far?'Far side, never visible from Earth':'Near side'}${Math.abs(s.lat)>65?', south polar region':''}</span></div><div class="desc">${s.d}</div>`;
     $('mX').onclick=()=>{ c.style.display='none'; controls.autoRotate=true; }; }
   controls.addEventListener('start',()=>fly=null);

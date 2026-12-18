@@ -106,7 +106,7 @@ VIEWS.sats = (()=>{
   function overLand(lat,lon){ for(let i=0;i<LAND.length;i+=2){ if(Math.abs(LAND[i]/10-lat)<1.2){ let d=Math.abs(LAND[i+1]/10-lon); if(d>180) d=360-d; if(d<1.2/Math.max(.2,Math.cos(lat*Math.PI/180))) return true; } } return false; }
   // ---- UI: ISS panel ----
   const P=$('issPanel');
-  P.innerHTML=`<div class="sec"><h3>International Space Station</h3><div style="margin-top:6px" id="issLive" class="lamp live">Tracking</div>
+  P.innerHTML=`<div class="sec"><h3>International Space Station</h3><div id="issPhoto"></div><div style="margin-top:6px" id="issLive" class="lamp live">Tracking</div>
       <div class="statgrid" style="margin-top:10px">
         <div><div class="lbl">Latitude</div><div class="readout small" id="issLat">—</div></div><div><div class="lbl">Longitude</div><div class="readout small" id="issLon">—</div></div>
         <div><div class="lbl">Altitude</div><div class="readout small" id="issAlt">—</div></div><div><div class="lbl">Speed</div><div class="readout small" id="issSpd">—</div></div></div>
@@ -141,7 +141,7 @@ VIEWS.sats = (()=>{
     const c=CONSTELLATIONS.find(x=>x.id===id), d=$('satCard');
     if(!selected){ d.style.display='none'; return; }
     d.style.display='block';
-    d.innerHTML=`<button class="x" id="satX">Close</button><div class="lbl">${c.owner}</div><h2 style="margin-top:2px">${c.name}</h2>
+    d.innerHTML=`<button class="x" id="satX">Close</button><div class="lbl">${c.owner}</div><h2 style="margin-top:2px">${c.name}</h2>${photo(satPhoto(c.id),c.name)}
       <div class="meta"><span class="num" style="font-weight:700">${c.count}</span> ${c.countNote}</div>
       <div class="desc">${c.purpose}</div><div class="desc" style="color:var(--ink-2)">${c.facts}</div>
       <table class="kv" style="max-width:520px"><tr><td>Altitude</td><td>${c.alt}</td></tr><tr><td>Inclination</td><td>${c.inc}</td></tr><tr><td>Country</td><td>${c.cc}</td></tr></table>`;

@@ -177,6 +177,7 @@ VIEWS.launch = (()=>{
       bl=`${B&&B.serial?'Booster '+esc(B.serial)+(B.flight?', '+ordinal(B.flight)+' flight':'')+'. ':''}${past?'Landing':'Planned landing'}: ${where}${LP.km>5?', ~'+Math.round(LP.km)+' km downrange':''}.`;
       if(past&&LP.fromData) bl+= LP.success===true? ' <b>Landed.</b>' : LP.success===false? ' <b>Landing failed.</b>' : '';
       if(!LP.fromData) bl+=' <span class="note">(typical plan; no landing data for this flight)</span>'; }
+    $('lPhoto').innerHTML=photo(l.image||rocketPhoto(rocketKey(l.rocket)),l.rocket+', '+l.mission);
     $('lBoosterInfo').innerHTML=bl; $('lBoosterInfo').hidden=!bl;
     const v=l.video; const a=$('lVideo');
     if(v&&/^https:\/\//i.test(v.url)){ a.href=v.url; a.textContent=(past?'Watch the real launch':'Official webcast')+(v.official?'':' (unofficial stream)')+' ↗'; a.hidden=false; } else { a.hidden=true; a.removeAttribute('href'); }

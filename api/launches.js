@@ -12,7 +12,11 @@ function trim(r){ const p=r.pad||{}, loc=p.location||{}; const parts=(r.name||''
     net:r.net, status:r.status?.abbrev||'TBD', provider:r.launch_service_provider?.name||'', pad:p.name||'',
     lat:+p.latitude, lon:+p.longitude, site:loc.name||'', cc:p.country?.alpha_2_code||loc.country_code||'',
     orbit:r.mission?.orbit?.abbrev||'', desc:(r.mission?.description||'').slice(0,400), webcast:!!r.webcast_live,
-    id:r.id||'' }; }
+    id:r.id||'', image:img(r.image) }; }
+// Launch photo with its credit, as Launch Library 2 publishes it.
+function img(i){ if(!i||!/^https:\/\//.test(i.thumbnail_url||i.image_url||'')) return null;
+  return { thumb:i.thumbnail_url||i.image_url, full:i.image_url||i.thumbnail_url, name:(i.name||'').slice(0,120), credit:(i.credit||'').slice(0,80),
+    license:i.license?.name&&!/^unknown$/i.test(i.license.name)? i.license.name : '', licenseUrl:/^https:\/\//.test(i.license?.link||'')? i.license.link : '' }; }
 async function get(base, path){
   const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),12000);
   try{ const r=await fetch(`${base}/${path}`,{headers:{'User-Agent':'orbitals (vercel)'},signal:ctl.signal});

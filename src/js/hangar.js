@@ -40,7 +40,7 @@ VIEWS.hangar = (()=>{
     document.querySelectorAll('#hRows .row').forEach(r=>r.classList.toggle('sel',r.dataset.k===k)); renderSpec(); }
   function renderSpec(){ const s=ROCKETS[key];
     const ups=DATA.up.filter(l=>rocketKey(l.rocket)===key).length, pasts=DATA.past.filter(l=>rocketKey(l.rocket)===key).length;
-    $('hSpec').innerHTML=`<div class="sec"><div class="lbl">${s.maker}</div><h2 style="margin-top:2px">${s.name}</h2>
+    $('hSpec').innerHTML=`<div class="sec"><div class="lbl">${s.maker}</div><h2 style="margin-top:2px">${s.name}</h2>${photo(rocketPhoto(Object.keys(ROCKETS).find(k=>ROCKETS[k]===s)),s.name)}
       <table class="kv" style="margin-top:10px">
       <tr><td>Height</td><td><b>${s.height} m</b>, ${Math.round(s.height*3.281)} ft, roughly a ${Math.round(s.height/3)}-storey building</td></tr>
       <tr><td>Diameter</td><td>${s.dia} m</td></tr><tr><td>Liftoff mass</td><td>${s.mass}</td></tr>
